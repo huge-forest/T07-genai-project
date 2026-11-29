@@ -12,6 +12,7 @@ AI 가 만든 카드는 **초안**이다. 주문을 확정하고 출고하는 �
 | ▶️ 유튜브 쇼츠 | [아차 유튜브 채널](https://www.youtube.com/channel/UC6lKoeTzdm6-jWyx6q_dnfA) |
 | 📷 인스타그램 | [@acha_lab_](https://www.instagram.com/acha_lab_/) |
 | 💻 내 컴퓨터에서 켜기 | [로컬 첫 실행](#로컬-첫-실행-키-없이-샘플-열기) — Node.js 24 만 있으면 키 없이 1분 |
+| 🪟 Windows 받아쓰기 프로그램 | [아차(로컬) v0.1.0 내려받기](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.1.0) — 인터넷 없이 PC 안에서 받아쓰고 내 단어장으로 고친다 · Windows 10 · 11 · 68MB · [쓰는 법](src/acha-local/README.md) |
 | 🗺️ 남은 일정 · 할 일 | [마일스톤](https://github.com/iiankeum/T07-genai-project/milestones) |
 
 ![아차 소개 페이지 — 통화 한 통이 주문서 한 장이 된다](docs/img/acha-intro.png)
@@ -52,6 +53,7 @@ AI 가 만든 카드는 **초안**이다. 주문을 확정하고 출고하는 �
 | 11/23 ~ 11/24 | 실제 대리점 통화 200건으로 v1.6 시험 · 두 모델 비교 | [실제 녹음 시험](work/00-총괄-한결/실제녹음-시험/README.md) |
 | 11/16 ~ 11/25 | 인스타 · 유튜브 쇼츠 홍보, 매일 지표 기록, 계정 정지 사건과 새 계정 | [홍보 기록](docs/promotion/) · [지표](docs/promotion/지표-일별.md) |
 | 11/25 | 제품 코드를 `main` 에 합침(#45) · 마일스톤 설정 | [11/25 회의록](docs/meetings/2026-11-25.md) · [마일스톤](https://github.com/iiankeum/T07-genai-project/milestones) |
+| 11/25 | 받아쓰기 원리를 떼어 낸 Windows 프로그램 「아차(로컬)」 v0.1.0 공개 | [아차(로컬)](src/acha-local/README.md) · [설치 파일](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.1.0) |
 
 역할별 작업 기록: [총괄](work/00-총괄-한결/LOG.md) ([날짜별](work/00-총괄-한결/날짜별/README.md)) · [기획](work/01-기획-남희/LOG.md) · [마케팅](work/02-마케팅-강현/LOG.md) · [개발](work/03-개발-태림/LOG.md)
 
