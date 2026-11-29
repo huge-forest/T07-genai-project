@@ -30,6 +30,7 @@
 - [총괄 결정 기록](자료/총괄-결정-기록.md) — 팀이 정한 것 날짜순 · 사람과 AI 가 나눠 한 일
 - [실제 녹음 시험](실제녹음-시험/README.md) — 결과 · 회의용 한 장 · 도구 · 예시 녹음 5개
 - [아차(로컬)](아차-로컬/README.md) — 단어장 끼운 오프라인 받아쓰기 프로그램 v0.1 · [설치 파일](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.1.0) · [코드(PR #48)](https://github.com/iiankeum/T07-genai-project/pull/48)
+- [현장 시험](현장-시험/2026-11-30-계획.md) — 대리점에서 아차(로컬)를 실제 통화로 써 보는 계획 · [기록 양식](현장-시험/기록-양식.md)(11/30 · #60)
 - [시스템 구성도](../../docs/시스템구성도/) — 서버 · 기능 · AI · 음성 처리 한 장
 - [첫 프로토타입](https://github.com/iiankeum/T07-genai-project/pull/47) — 녹음 → 받아쓰기 → 주문 카드(11/11 · PR)
 - `dev` 가지에 있는 것(PR #45 가 합쳐지면 `main` 에도): [받아쓰기 일꾼 · 녹음 폴더 감시](https://github.com/iiankeum/T07-genai-project/blob/dev/src/pc-agent/README.md) · [음성 인식 비교 + 조사 3개](https://github.com/iiankeum/T07-genai-project/blob/dev/work/00-총괄-한결/자료/음성인식-비교.md) · [실제 녹음 가림 평가](https://github.com/iiankeum/T07-genai-project/blob/dev/work/00-총괄-한결/자료/실제모드-가림-평가.md) · [배포 장치 사본](https://github.com/iiankeum/T07-genai-project/blob/dev/ops/server/README.md)
