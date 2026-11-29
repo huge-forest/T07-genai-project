@@ -1,5 +1,5 @@
 #!/bin/bash
-# 실사 아차 모먼트 한 편 만들기 (Flow 원본 → 네 판)
+# 실사 아차 모먼트 한 편 만들기 (Flow 원본 → 올리는 두 판: -yt · -solve-insta)
 # 사용: bash build-one.sh <id> <flow 원본.mp4> "<첫 자막(줄바꿈은 <br>)>" "<끝 자막>" "<큰 글씨>" <출력 폴더>
 # 예:  bash build-one.sh a6-handmemo flow.mp4 "메모지 없을 때 국룰 ✍️<br>손등에 적기" "…근데 뭐라고<br>적었더라?" "아차…!" ..
 set -e
@@ -23,7 +23,5 @@ assemble(){ name=$1; shift; n=$#; inputs=""; fc=""; k=0; dur=0
  python3 -I make_bgm2.py bgm.wav $dur >/dev/null
  ffmpeg -v error -y $inputs -i bgm.wav -filter_complex "${fc}concat=n=$n:v=1:a=1[v][a];[a]asplit=2[o][sc];[$n:a]volume=0.2[bg];[bg][sc]sidechaincompress=threshold=0.03:ratio=5:attack=40:release=500:makeup=1[d];[o][d]amix=inputs=2:duration=first:normalize=0[m];[m]loudnorm=I=-16:TP=-1.5[an]" -map "[v]" -map "[an]" -c:v libx264 -preset veryfast -crf 20 -c:a aac -b:a 192k -movflags +faststart "$OUT/$name.mp4"; echo "$name ${dur}s"; }
 assemble $ID-yt segP.mp4 end-yt.mp4
-assemble $ID-insta segP.mp4 end-insta.mp4
 assemble $ID-solve-insta segP.mp4 segS.mp4 end-insta.mp4
-assemble $ID-solve-yt segP.mp4 segS.mp4 end-yt.mp4
 rm -rf "$W"

@@ -6,8 +6,8 @@
 
 ## 채널
 
-- 제품명: **아차**, 계정 이름 **아차 랩**(2026-11-18 팀 회의). 로고 · 색은 [brand/](brand/README.md). 에셋은 전부 아차 랩판(새 색)으로 다시 뽑았다. 그림 속 핸들은 인스타용 `@acha.lab.kr`, 쇼츠 `@acha_lab`.
-- 계정: 인스타그램 [@acha.lab.kr](https://www.instagram.com/acha.lab.kr/) · 유튜브 [@acha_lab](https://www.youtube.com/@acha_lab) (2026-11-19 아차 랩으로 바꿈)
+- 제품명: **아차**, 계정 이름 **아차 랩**(2026-11-18 팀 회의). 로고 · 색은 [brand/](brand/README.md). 에셋은 전부 아차 랩판(새 색)으로 다시 뽑았다. 그림 속 핸들은 인스타용 `@acha_lab_`(2026-11-25 새 계정), 쇼츠 `@acha_lab`.
+- 계정: 인스타그램 [@acha_lab_](https://www.instagram.com/acha_lab_/) · 유튜브 [@acha_lab](https://www.youtube.com/@acha_lab) (옛 인스타 `@acha.lab.kr` 은 2026-11-25 영구 정지 — [사건 기록](../../../docs/promotion/2026-11-25-인스타-정지.md))
 - 계정 설정 내용: [profile/계정-설정.md](profile/계정-설정.md)
 
 ## 상태 한눈에 (2026-11-23)
