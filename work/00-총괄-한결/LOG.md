@@ -4,6 +4,18 @@
 
 <!-- 새 기록은 이 줄 바로 아래에 -->
 
+## 2026-11-30 01:01 KST · PR #71 승인 · #59 스타 숫자와 제안
+- 돌린 사람 · 도구: 배*결(dmms0830-lang) · Claude Code(Opus 5.5) · 데스크톱 앱 「생성형 AI 프로젝트 평가 기준」 방 · 에이전트 0개
+- 한 일:
+  - [PR #71 승인 리뷰](https://github.com/iiankeum/T07-genai-project/pull/71#pullrequestreview-6103646681) — 신*림이 11/29 21:50 에 리뷰를 반영(abf11e9). Windows 11 · Python 3.14 PowerShell 에서 README 대로 검사 8개 통과, `plate` · 공백 · 대문자 · 빈 줄 · `correct` 를 직접 넣어 확인. 남은 작은 것 2개(엑셀이 남긴 `,,,` 줄은 아직 막힘 · `quantity:02` 만 있어도 통과)는 합친 뒤에 해도 된다고 적음.
+  - [#61](https://github.com/iiankeum/T07-genai-project/issues/61) 본문 「근거 표시」 → 「근거 보기」 — 주문서 칸의 경고 버튼 이름은 「근거 보기」다(`src/app/public/js/pages/call-card.js` 155줄). 「근거 표시」는 통화 화면 대목 옆 버튼 이름이다(`call.js` 359줄).
+  - [#59 댓글](https://github.com/iiankeum/T07-genai-project/issues/59#issuecomment-7258549970) — 스타 3개는 모두 11/25 19:36~37 에 팀원 세 명이 누른 것 · 밖에서 온 스타 0. 저장소 방문 11/27 1회 · 11/28 4회, 들어온 곳에 youtube.com 없음(유튜브 7일 조회 8.3천). 제안: #58 X 영어 글 먼저, 개발자 커뮤니티 소개 글 한 편, 지표-일별에 스타 · 방문 칸.
+- 왜: 배*결 요청(「1 · 2 해 줘」 — PR #71 승인, #59 제안).
+- 어떻게: PR #71 은 커밋을 `git archive` 로 꺼내 PowerShell 에서 실행(PYTHONIOENCODING=utf-8 을 켜면 하위 프로세스 출력 해독이 어긋나 한 검사가 오류 — 기본 설정에서는 통과). 스타 · 방문은 GitHub API(stargazers · traffic) 로 셈.
+- 결과물: 위 리뷰 · 댓글, #61 본문
+- AI 가 판단한 것 · 사람이 확인할 것: 「쇼츠 시청자는 GitHub 을 잘 안 쓴다」는 숫자에서 짐작한 것이다. #59 댓글에 「README 에 Windows 설치 파일 받는 곳은 제 쪽 일」이라고 배*결 할 일로 적었다(Release `acha-local-v0.1.0` 내려받기 3회).
+- 다음 할 일: README 첫 화면에 아차(로컬) Windows 설치 파일 링크(#65). PR #71 합치기는 신*림.
+
 ## 2026-11-30 00:53 KST · 팀원에게 단 댓글 30개에서 AI 표시 빼기
 - 돌린 사람 · 도구: 배*결(dmms0830-lang) · Claude Code(Opus 5.5) · 데스크톱 앱 「생성형 AI 프로젝트 평가 기준」 방 · 에이전트 0개
 - 한 일: 한결 계정으로 단 댓글 · 리뷰 40개 중 AI 표시가 있던 30개를 고쳤다 — 끝의 `AI 초안 · 돌린 사람 …` 줄(28개)과 `Generated with Claude Code` 줄(#43), 본문의 「AI 의 제안입니다:」(6개) · 「모두 AI 의 제안이고 …」(PR #71 리뷰)를 빼고, #55 의 「한결이」를 「제가」로 바꿨다. 내용은 그대로다.
