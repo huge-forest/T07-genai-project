@@ -4,6 +4,21 @@
 
 <!-- 새 기록은 이 줄 바로 아래에 -->
 
+## 2026-11-30 15:50 KST · v0.2.0 설치 파일 — 현장 의견 3가지 반영
+- 돌린 사람 · 도구: 배*결(dmms0830-lang) · Claude Code(Opus 5.5) · 데스크톱 앱 「생성형 AI 프로젝트 평가 기준」 방 · 에이전트 0개
+- 한 일: 버전을 0.2.0 으로 올리고(`glossary_stt/__init__.py` · `packaging/installer.iss` · `packaging/version.txt`), 개발 폴더에서 `packaging\build.ps1` 로 설치 파일을 만들어 [Releases](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.0) 에 올렸다(pre-release · 태그 `acha-local-v0.2.0`). 루트 README 「바로 보기」 · 이 프로그램 README 의 설치 안내를 v0.2.0 으로 바꿨다.
+- 왜: 배*결 요청(「만들어 올려줘」) — #86 · #87 · #88 이 `main` 에만 있고 설치 파일은 v0.1.0 이었다.
+- 어떻게:
+  - 만들기: 검사 35개 통과 → PyInstaller → Inno Setup 6.7.3. 결과 `AchaLocal-Setup-0.2.0.exe` 68.1MB · SHA-256 `1f4e22a6…efc0`.
+  - `installer.iss` 를 고칠 때 UTF-8 BOM 이 빠진 것을 찾아 되살렸다(BOM 이 없으면 Inno Setup 이 한글을 깨뜨린다).
+  - 묶인 프로그램(`build\dist\AchaLocal\AchaLocal.exe`)을 `LOCALAPPDATA` 를 빈 임시 폴더로 바꿔 띄워 API 로 확인했다. 버전 0.2.0, 기본 단어장 골라짐, 여러 개 고르기 있음, CPU 로 가짜 전화 82.6초 → 48.7초 · 낱말 89개 모두 시각 있음([설치본 확인](결과-숫자/설치본-시험-v0.2.0.txt)).
+- 결과물: Release `acha-local-v0.2.0` · 위 세 파일 · README 2곳 · 결과 숫자 1개
+- AI 가 판단한 것 · 사람이 확인할 것:
+  - 설치 파일을 실제로 깔아 보지는 않았다. 이 PC 에 깔면 배*결의 실제 아차(로컬) 자료가 바뀌기 때문이다. 다른 PC · 대리점 PC 에서 깔아 보기가 남았다.
+  - v0.1.0 처럼 코드 서명이 없다.
+  - 현장 USB 폴더에는 아직 v0.1.0 이 들어 있다.
+- 다음 할 일: 대리점에서 v0.2.0 으로 다시 확인(현장 결과 ⑥) · #88 현업자 검토.
+
 ## 2026-11-30 15:18 KST · 낱말을 누르면 그 자리부터 듣기(#86)
 - 돌린 사람 · 도구: 배*결(dmms0830-lang) · Claude Code(Opus 5.5) · 데스크톱 앱 「생성형 AI 프로젝트 평가 기준」 방 · 에이전트 0개
 - 한 일:
