@@ -148,7 +148,7 @@ for s in segments:
 | `app/` | 프로그램: PC 안에서만 열리는 작은 서버(`server.py`) · 시작점(`main.py`) · 화면(`web/`) |
 | `samples/` | 효과 재기용 **가짜** 녹음 2개와 정답 글(`tools/make_samples.py` 로 합성) |
 | `tests/` | 원리 검사(엔진 없이 1초 안에 끝남) |
-| `tools/` | `eval.py`(명령줄 효과 재기) · `check_glossary.py`(단어장 점검) · `make_samples.py`(가짜 녹음 만들기) |
+| `tools/` | `eval.py`(명령줄 효과 재기) · `check_glossary.py`(단어장 점검) · `word_times_speed.py`(낱말 시각 속도 견주기) · `make_samples.py`(가짜 녹음 만들기) |
 | `packaging/` | 설치 파일 만들기(PyInstaller · Inno Setup) |
 
 ## 개발 · 빌드
