@@ -257,7 +257,7 @@ class App:
         audio = self._read_audio(audio_path)
         g = self.glossary(p.get("glossary", ""))
         res = pipeline.run(self.engine, audio, g, p.get("context", ""), p.get("language") or None,
-                           progress=prog, cancel=cancel)
+                           progress=prog, cancel=cancel, words=True)
         nid = p.get("noteId") or (datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:4])
         note_audio = NOTES_DIR / f"{nid}{audio_path.suffix.lower() or '.bin'}"
         if audio_path != note_audio:
