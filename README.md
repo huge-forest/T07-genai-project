@@ -54,6 +54,7 @@ AI 가 만든 카드는 **초안**이다. 주문을 확정하고 출고하는 �
 | 11/16 ~ 11/25 | 인스타 · 유튜브 쇼츠 홍보, 매일 지표 기록, 계정 정지 사건과 새 계정 | [홍보 기록](docs/promotion/) · [지표](docs/promotion/지표-일별.md) |
 | 11/25 | 제품 코드를 `main` 에 합침(#45) · 마일스톤 설정 | [11/25 회의록](docs/meetings/2026-11-25.md) · [마일스톤](https://github.com/iiankeum/T07-genai-project/milestones) |
 | 11/25 | 받아쓰기 원리를 떼어 낸 Windows 프로그램 「아차(로컬)」 v0.1.0 공개 | [아차(로컬)](src/acha-local/README.md) · [설치 파일](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.1.0) |
+| 11/30 | 현업자 12명 현장 시험 — 의견 3가지(낱말 눌러 듣기 · 여러 개 올리기 · 기본 자동차 단어장)를 이슈로 | [현장 시험 결과](work/00-총괄-한결/현장-시험/2026-11-30.md) · [#86](https://github.com/iiankeum/T07-genai-project/issues/86) · [#87](https://github.com/iiankeum/T07-genai-project/issues/87) · [#88](https://github.com/iiankeum/T07-genai-project/issues/88) |
 
 역할별 작업 기록: [총괄](work/00-총괄-한결/LOG.md) ([날짜별](work/00-총괄-한결/날짜별/README.md)) · [기획](work/01-기획-남희/LOG.md) · [마케팅](work/02-마케팅-강현/LOG.md) · [개발](work/03-개발-태림/LOG.md)
 
