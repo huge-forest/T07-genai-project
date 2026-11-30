@@ -129,7 +129,11 @@ audio { width: 100%; height: 40px; }
 .seg.playing { background: var(--accent-soft); }
 .ts { font: 12.5px/1.9 ui-monospace, Consolas, monospace; color: var(--muted); background: none; border: 0; cursor: pointer; text-align: left; padding: 0; }
 .ts:hover { color: var(--accent); }
-.txt { font-size: 16px; line-height: 1.75; }
+.txt { font-size: 16px; line-height: 1.75; cursor: pointer; }
+.txt[contenteditable=true] { cursor: text; }
+.txt .w { border-radius: 4px; }
+.txt .w:hover { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-soft); }
+.txt .w.now { text-decoration: underline 2px var(--accent); text-underline-offset: 4px; }
 .txt[contenteditable=true] { outline: 2px solid var(--accent); border-radius: 6px; padding: 0 4px; background: var(--panel); }
 .edit { opacity: 0; border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 14px; }
 .seg:hover .edit { opacity: 1; }

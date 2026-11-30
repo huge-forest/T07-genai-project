@@ -205,21 +205,42 @@ class Segment:
     start: float
     end: float
     text: str
+    # 낱말마다 [시작 초, 끝 초, 글자 시작, 글자 끝] — 글자 자리는 text 안에서다. 낱말 시각을 받았을 때만 채운다(#86).
+    words: list[list] = field(default_factory=list)
+
+
+def align_words(text: str, words) -> list[list]:
+    """엔진이 준 낱말(앞 공백 포함)을 받아쓴 글 안의 글자 자리에 맞춘다. 못 찾은 낱말은 건너뛴다."""
+    out: list[list] = []
+    pos = 0
+    for w in words:
+        token = (w.word or "").strip()
+        if not token:
+            continue
+        i = text.find(token, pos)
+        if i < 0:
+            continue
+        out.append([round(w.start, 2), round(w.end, 2), i, i + len(token)])
+        pos = i + len(token)
+    return out
 
 
 def transcribe(engine: Engine, audio, plan: HintPlan | None = None, language: str | None = "ko",
                hint_mode: str = "hotwords", beam_size: int = 5,
                progress: Callable[[float], None] | None = None,
-               cancel: threading.Event | None = None) -> tuple[list[Segment], dict]:
+               cancel: threading.Event | None = None, words: bool = False) -> tuple[list[Segment], dict]:
     """받아쓴다.
 
     hint_mode
       - "none":     힌트 없이
       - "prompt":   initial_prompt 로만(첫 30초에만 쓰인다 — 흔히 쓰는 방식)
       - "hotwords": 30초마다 힌트를 다시 넣는다(이 프로그램의 기본)
+    words: True 면 낱말마다 시각도 받는다(받아쓴 글에서 낱말을 누르면 그 자리부터 듣기 · #86).
     """
     duration = len(audio) / SAMPLE_RATE
     kw = dict(language=language or None, beam_size=beam_size, condition_on_previous_text=False)
+    if words:
+        kw["word_timestamps"] = True
     if plan and plan.hotwords and hint_mode == "prompt":
         kw["initial_prompt"] = plan.hotwords
     elif plan and plan.hotwords and hint_mode == "hotwords":
@@ -238,7 +259,8 @@ def transcribe(engine: Engine, audio, plan: HintPlan | None = None, language: st
                     raise InterruptedError("취소함")
                 text = s.text.strip()
                 if text:
-                    out.append(Segment(round(s.start, 2), round(s.end, 2), text))
+                    out.append(Segment(round(s.start, 2), round(s.end, 2), text,
+                                       align_words(text, s.words) if words and s.words else []))
                 if progress and duration > 0:
                     progress(min(1.0, s.end / duration))
         return out, info, time.time() - started

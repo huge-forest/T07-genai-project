@@ -316,8 +316,27 @@ async function openNote(id) {
   $('#hintInfo').innerHTML = n.hints ? `엔진에 30초마다 알려 준 낱말 ${n.hints.included.length}개${p.length > 1 ? ' · 두 번 듣기 함' : ''}${n.context ? ' · 설명: ' + esc(n.context) : ''}` : '';
 }
 
-function pieceHtml(p, si, pi) {
-  if (!p.fix) return esc(p.t);
+// 낱말을 누르면 그 자리부터 들린다(2026-11-30 현장 의견 · #86).
+// s.words = [[시작 초, 끝 초, 글자 시작, 글자 끝], …] — 글자 자리는 s.raw 안이다.
+// 낱말 시각이 없는 옛 기록 · 직접 고친 문단은 글을 누르면 그 문단 처음부터 들린다.
+// 초록 · 노랑 표시는 지금처럼 누르면 되돌림 · 고침이다.
+const PRE_ROLL = 0.15; // 낱말 첫소리가 잘리지 않게 조금 앞에서
+function wordSpans(text, base, words) {
+  if (!words || !words.length) return esc(text);
+  const end = base + text.length;
+  let out = '', pos = base;
+  for (const [ws, we, a, b] of words) {
+    if (b <= pos || a >= end) continue;
+    const s = Math.max(a, pos), e = Math.min(b, end);
+    if (s > pos) out += esc(text.slice(pos - base, s - base));
+    out += `<span class="w" data-t="${ws}" data-e="${we}">${esc(text.slice(s - base, e - base))}</span>`;
+    pos = e;
+  }
+  if (pos < end) out += esc(text.slice(pos - base));
+  return out;
+}
+function pieceHtml(p, si, pi, base, words) {
+  if (!p.fix) return wordSpans(p.t, base, words);
   const f = p.fix;
   if (f.applied) return `${f.after.startsWith(' ') ? ' ' : ''}<mark class="fx applied" data-s="${si}" data-p="${pi}" title="원래 「${esc(p.t)}」 · 누르면 되돌려요">${esc(f.after.trim())}</mark>`;
   return `<mark class="fx sugg" data-s="${si}" data-p="${pi}" title="「${esc(f.after.trim())}」(으)로 고칠까요? 누르면 고쳐요">${esc(p.t)}</mark>`;
@@ -325,17 +344,25 @@ function pieceHtml(p, si, pi) {
 function renderSegs() {
   const n = S.note;
   $('#segs').innerHTML = n.segments.map((s, si) => {
-    const body = s.edited != null ? esc(s.edited) + '<span class="edited-mark">(직접 고침)</span>' : s.pieces.map((p, pi) => pieceHtml(p, si, pi)).join('');
-    return `<div class="seg" data-i="${si}"><button class="ts" data-t="${s.start}">${fmtTime(s.start)}</button><div class="txt">${body}</div><button class="edit" title="이 문단 직접 고치기">✎</button></div>`;
+    let base = 0;
+    const body = s.edited != null ? esc(s.edited) + '<span class="edited-mark">(직접 고침)</span>'
+      : s.pieces.map((p, pi) => { const h = pieceHtml(p, si, pi, base, s.words); base += p.t.length; return h; }).join('');
+    return `<div class="seg" data-i="${si}"><button class="ts" data-t="${s.start}">${fmtTime(s.start)}</button><div class="txt" title="낱말을 누르면 그 자리부터 들려요">${body}</div><button class="edit" title="이 문단 직접 고치기">✎</button></div>`;
   }).join('') || '<div class="empty">들린 말이 없어요.</div>';
 }
+function playFrom(t) { const pl = $('#player'); pl.currentTime = Math.max(0, t); pl.play(); }
 $('#segs').addEventListener('click', (e) => {
   const ts = e.target.closest('.ts');
-  if (ts) { const pl = $('#player'); pl.currentTime = +ts.dataset.t; pl.play(); return; }
+  if (ts) return playFrom(+ts.dataset.t);
   const fx = e.target.closest('.fx');
   if (fx) return toggleFix(+fx.dataset.s, +fx.dataset.p);
   const ed = e.target.closest('.edit');
   if (ed) return editSeg(+ed.closest('.seg').dataset.i);
+  const txt = e.target.closest('.txt');
+  if (!txt || txt.isContentEditable || window.getSelection()?.toString()) return; // 고치는 중 · 끌어서 고르는 중
+  const s = S.note.segments[+txt.closest('.seg').dataset.i];
+  const w = e.target.closest('.w');
+  playFrom(w ? Math.max(s.start, +w.dataset.t - PRE_ROLL) : s.start);
 });
 async function toggleFix(si, pi) {
   const p = S.note.segments[si].pieces[pi];
@@ -401,6 +428,8 @@ player.addEventListener('timeupdate', () => {
   if (!S.note) return;
   const t = player.currentTime;
   $$('.seg').forEach((el) => { const s = S.note.segments[+el.dataset.i]; el.classList.toggle('playing', !!s && t >= s.start && t < s.end); });
+  $$('.w.now').forEach((el) => el.classList.remove('now'));
+  $$('.seg.playing .w').find((el) => t >= +el.dataset.t && t < +el.dataset.e)?.classList.add('now');
 });
 
 // 고른 글을 단어장에 넣기

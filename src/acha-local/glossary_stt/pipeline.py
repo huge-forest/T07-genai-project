@@ -52,7 +52,9 @@ def candidates_from(glossary: Glossary, segments: list[Segment], already: list[s
 
 def run(engine: Engine, audio, glossary: Glossary | None, context: str = "", language: str | None = "ko",
         hint_mode: str = "hotwords", correct: bool = True, two_pass: str = "auto",
-        progress: Callable[[str, float], None] | None = None, cancel: threading.Event | None = None) -> dict:
+        progress: Callable[[str, float], None] | None = None, cancel: threading.Event | None = None,
+        words: bool = False) -> dict:
+    """words: True 면 마지막으로 들을 때 낱말마다 시각을 받아 segments[].words 에 넣는다(#86)."""
     counter = tokenizer_counter(engine.tokenizer) if engine.tokenizer is not None else None
     plan = plan_hints(glossary, context, counter)
     long_on_cpu = engine.device == "cpu" and len(audio) / 16000 > 600
@@ -68,7 +70,7 @@ def run(engine: Engine, audio, glossary: Glossary | None, context: str = "", lan
         progress("받아쓰는 중" if not do_two else "1차로 듣는 중", 0.0)
     segments, meta = transcribe(engine, audio, plan if hint_mode != "none" else None, language, hint_mode,
                                 progress=prog("받아쓰는 중" if not do_two else "1차로 듣는 중", 0.0, first_hi),
-                                cancel=cancel)
+                                cancel=cancel, words=words and not do_two)
     passes.append({"included": len(plan.included), "elapsed": meta["elapsed"]})
     if do_two:
         boost = candidates_from(glossary, segments, [])
@@ -76,7 +78,7 @@ def run(engine: Engine, audio, glossary: Glossary | None, context: str = "", lan
         if progress:
             progress("고른 낱말로 다시 듣는 중", 0.5)
         segments, meta2 = transcribe(engine, audio, plan, language, hint_mode,
-                                     progress=prog("고른 낱말로 다시 듣는 중", 0.5, 1.0), cancel=cancel)
+                                     progress=prog("고른 낱말로 다시 듣는 중", 0.5, 1.0), cancel=cancel, words=words)
         passes.append({"included": len(plan.included), "elapsed": meta2["elapsed"], "boosted": boost[:50]})
         meta["elapsed"] = round(meta["elapsed"] + meta2["elapsed"], 1)
 
@@ -84,7 +86,10 @@ def run(engine: Engine, audio, glossary: Glossary | None, context: str = "", lan
     out_segments = []
     for s in segments:
         fixes = corrector.find(s.text) if corrector else []
-        out_segments.append({"start": s.start, "end": s.end, "raw": s.text, "pieces": to_pieces(s.text, fixes)})
+        seg = {"start": s.start, "end": s.end, "raw": s.text, "pieces": to_pieces(s.text, fixes)}
+        if s.words:
+            seg["words"] = s.words
+        out_segments.append(seg)
 
     hits = {}
     if glossary is not None:

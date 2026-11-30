@@ -223,6 +223,53 @@ class Seed(unittest.TestCase):
         self.assertEqual(s["glossary"], "")
 
 
+class WordTimes(unittest.TestCase):
+    """낱말을 누르면 그 자리부터 듣기 — 엔진의 낱말 시각을 받아쓴 글의 글자 자리에 맞춘다(#86)."""
+
+    @staticmethod
+    def w(word, start, end):
+        from types import SimpleNamespace
+        return SimpleNamespace(word=word, start=start, end=end)
+
+    def test_align_words_to_text(self):
+        from glossary_stt.engine import align_words
+        text = "브레이크 패드 앞쪽 두 세트요."
+        words = [self.w(" 브레이크", 12.0, 12.4), self.w(" 패드", 12.41, 12.8), self.w(" 앞쪽", 12.9, 13.2),
+                 self.w(" 두", 13.3, 13.4), self.w(" 세트요.", 13.5, 14.0)]
+        got = align_words(text, words)
+        self.assertEqual([text[a:b] for _, _, a, b in got], ["브레이크", "패드", "앞쪽", "두", "세트요."])
+        self.assertEqual(got[1][:2], [12.41, 12.8])
+
+    def test_unmatched_word_skipped_and_repeats_in_order(self):
+        from glossary_stt.engine import align_words
+        text = "하나 둘 하나"
+        got = align_words(text, [self.w(" 하나", 0, 1), self.w(" 없는말", 1, 2), self.w(" 둘", 2, 3), self.w(" 하나", 3, 4)])
+        self.assertEqual([(a, b) for _, _, a, b in got], [(0, 2), (3, 4), (5, 7)])
+
+    def test_words_only_on_last_pass(self):
+        from unittest import mock
+        from types import SimpleNamespace
+        from glossary_stt import pipeline
+        from glossary_stt.engine import Segment
+        calls = []
+
+        def fake(engine, audio, plan, language, hint_mode, progress=None, cancel=None, words=False):
+            calls.append(words)
+            return [Segment(0.0, 2.0, "라지에다 하나", [[0.0, 0.8, 0, 4], [0.9, 1.5, 5, 7]] if words else [])], \
+                {"elapsed": 1.0}
+        big = Glossary("t", [Entry(f"낱말{i:03d}") for i in range(80)] + [Entry("라디에이터", ["라지에다"])])
+        eng = SimpleNamespace(tokenizer=None, device="cuda")
+        with mock.patch.object(pipeline, "transcribe", side_effect=fake):
+            res = pipeline.run(eng, [0.0] * 16000, big, words=True)
+        self.assertEqual(calls, [False, True])          # 두 번 들을 때는 마지막에만 낱말 시각
+        seg = res["segments"][0]
+        self.assertEqual(seg["words"][1], [0.9, 1.5, 5, 7])
+        self.assertEqual("".join(p["t"] for p in seg["pieces"]), seg["raw"])   # 화면이 글자 자리를 맞출 수 있다
+        with mock.patch.object(pipeline, "transcribe", side_effect=fake):
+            res = pipeline.run(eng, [0.0] * 16000, big)
+        self.assertNotIn("words", res["segments"][0])  # 효과 재기 등은 낱말 시각을 받지 않는다
+
+
 class BrokenUpload(unittest.TestCase):
     """여러 개를 올릴 때 깨진 파일 하나는 알아듣는 말로 실패하고, 올린 파일은 치운다(#87)."""
 
