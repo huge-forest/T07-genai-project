@@ -34,8 +34,8 @@
             <svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </div>
           <div><b>녹음 파일을 여기에 끌어 놓거나 눌러서 고르세요</b></div>
-          <div class="muted">mp3 · m4a · wav · mp4 · webm 등 · 길이 제한 없음</div>
-          <input type="file" id="file" accept="audio/*,video/*,.m4a,.amr,.3gp" hidden>
+          <div class="muted">여러 개를 한 번에 넣어도 돼요 · mp3 · m4a · wav · mp4 · webm 등 · 길이 제한 없음</div>
+          <input type="file" id="file" accept="audio/*,video/*,.m4a,.amr,.3gp" multiple hidden>
         </div>
         <div class="rec-row">
           <button id="recBtn" class="btn"><span class="dot"></span><span id="recLabel">지금 녹음하기</span></button>
@@ -60,6 +60,15 @@
         <div class="row between"><b id="jobStage">기다리는 중</b><span id="jobPct" class="muted"></span></div>
         <div class="bar"><div id="jobBar"></div></div>
         <button id="cancelBtn" class="btn ghost">그만두기</button>
+      </div>
+
+      <div id="queueBox" class="card job" hidden>
+        <b id="queueHead">기다리는 중</b>
+        <div id="queueList" class="q-list"></div>
+        <div class="row">
+          <button id="queueCancel" class="btn ghost">남은 것 모두 그만두기</button>
+          <button id="queueClose" class="btn ghost" hidden>닫기</button>
+        </div>
       </div>
     </section>
 

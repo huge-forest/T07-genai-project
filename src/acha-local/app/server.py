@@ -200,6 +200,7 @@ class App:
             job = self.jobs[jid]
             if self.cancels[jid].is_set():
                 job["state"] = "cancelled"
+                self._drop_upload(params)
                 continue
             job["state"] = "running"
             try:
@@ -215,9 +216,18 @@ class App:
                 job["state"] = "done"
             except InterruptedError:
                 job["state"] = "cancelled"
+                self._drop_upload(params)
             except Exception as e:  # noqa: BLE001
                 log.error("일 실패: %s", traceback.format_exc())
                 job["state"], job["error"] = "error", str(e)
+                self._drop_upload(params)
+
+    @staticmethod
+    def _drop_upload(params: dict):
+        """끝내지 못한 일(그만둠 · 실패)의 올린 파일은 치운다. 여러 개를 올렸다 그만둬도 쌓이지 않게(#87)."""
+        p = Path(params.get("audio") or "")
+        if p.name and p.parent == UPLOAD_DIR:
+            p.unlink(missing_ok=True)
 
     def _ensure_engine(self, job):
         if self.engine is not None:
@@ -230,10 +240,21 @@ class App:
         if self.engine is None:
             raise RuntimeError(self.engine_state["message"])
 
+    @staticmethod
+    def _read_audio(path: Path):
+        """소리를 푼다. 못 풀면 올린 파일을 지우고 사람이 알아듣는 말로 알린다(여러 개 올리기 · #87)."""
+        try:
+            return eng.load_audio(str(path))
+        except Exception as e:  # noqa: BLE001
+            log.warning("소리 파일 풀기 실패: %s", e)
+            if path.parent == UPLOAD_DIR:
+                path.unlink(missing_ok=True)
+            raise ValueError("녹음 파일을 읽지 못했어요. 깨졌거나 소리가 없는 파일일 수 있어요.") from None
+
     def _transcribe(self, p: dict, prog, cancel) -> dict:
         audio_path = Path(p["audio"])
         prog("소리를 푸는 중", 0.0)
-        audio = eng.load_audio(str(audio_path))
+        audio = self._read_audio(audio_path)
         g = self.glossary(p.get("glossary", ""))
         res = pipeline.run(self.engine, audio, g, p.get("context", ""), p.get("language") or None,
                            progress=prog, cancel=cancel)
@@ -251,7 +272,7 @@ class App:
         return {"noteId": nid}
 
     def _eval(self, p: dict, prog, cancel) -> dict:
-        audio = eng.load_audio(p["audio"])
+        audio = self._read_audio(Path(p["audio"]))
         g = self.glossary(p.get("glossary", "")) or Glossary("빈 단어장")
         res = evaluate.compare(self.engine, audio, p["reference"], g, p.get("context", ""),
                                p.get("language") or None, progress=prog, cancel=cancel)
