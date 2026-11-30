@@ -12,7 +12,7 @@ AI 가 만든 카드는 **초안**이다. 주문을 확정하고 출고하는 �
 | ▶️ 유튜브 쇼츠 | [아차 유튜브 채널](https://www.youtube.com/channel/UC6lKoeTzdm6-jWyx6q_dnfA) |
 | 📷 인스타그램 | [@acha_lab_](https://www.instagram.com/acha_lab_/) |
 | 💻 내 컴퓨터에서 켜기 | [로컬 첫 실행](#로컬-첫-실행-키-없이-샘플-열기) — Node.js 24 만 있으면 키 없이 1분 |
-| 🪟 Windows 받아쓰기 프로그램 | [아차(로컬) v0.1.0 내려받기](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.1.0) — 인터넷 없이 PC 안에서 받아쓰고 내 단어장으로 고친다 · Windows 10 · 11 · 68MB · [쓰는 법](src/acha-local/README.md) |
+| 🪟 Windows 받아쓰기 프로그램 | [아차(로컬) v0.2.0 내려받기](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.0) — 인터넷 없이 PC 안에서 받아쓰고 내 단어장으로 고친다 · Windows 10 · 11 · 68MB · [쓰는 법](src/acha-local/README.md) |
 | 🗺️ 남은 일정 · 할 일 | [마일스톤](https://github.com/iiankeum/T07-genai-project/milestones) |
 
 ![아차 소개 페이지 — 통화 한 통이 주문서 한 장이 된다](docs/img/acha-intro.png)
@@ -54,7 +54,7 @@ AI 가 만든 카드는 **초안**이다. 주문을 확정하고 출고하는 �
 | 11/16 ~ 11/25 | 인스타 · 유튜브 쇼츠 홍보, 매일 지표 기록, 계정 정지 사건과 새 계정 | [홍보 기록](docs/promotion/) · [지표](docs/promotion/지표-일별.md) |
 | 11/25 | 제품 코드를 `main` 에 합침(#45) · 마일스톤 설정 | [11/25 회의록](docs/meetings/2026-11-25.md) · [마일스톤](https://github.com/iiankeum/T07-genai-project/milestones) |
 | 11/25 | 받아쓰기 원리를 떼어 낸 Windows 프로그램 「아차(로컬)」 v0.1.0 공개 | [아차(로컬)](src/acha-local/README.md) · [설치 파일](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.1.0) |
-| 11/30 | 현업자 12명 현장 시험 — 의견 3가지(낱말 눌러 듣기 · 여러 개 올리기 · 기본 자동차 단어장)를 이슈로 | [현장 시험 결과](work/00-총괄-한결/현장-시험/2026-11-30.md) · [#86](https://github.com/iiankeum/T07-genai-project/issues/86) · [#87](https://github.com/iiankeum/T07-genai-project/issues/87) · [#88](https://github.com/iiankeum/T07-genai-project/issues/88) · 같은 날 #88 기본 자동차 단어장을 넣음([PR #90](https://github.com/iiankeum/T07-genai-project/pull/90)) · #87 녹음 여러 개 한 번에 올리기 · #86 낱말 눌러 듣기 |
+| 11/30 | 현업자 12명 현장 시험 — 의견 3가지(낱말 눌러 듣기 · 여러 개 올리기 · 기본 자동차 단어장)를 이슈로 | [현장 시험 결과](work/00-총괄-한결/현장-시험/2026-11-30.md) · [#86](https://github.com/iiankeum/T07-genai-project/issues/86) · [#87](https://github.com/iiankeum/T07-genai-project/issues/87) · [#88](https://github.com/iiankeum/T07-genai-project/issues/88) · 같은 날 #88 기본 자동차 단어장을 넣음([PR #90](https://github.com/iiankeum/T07-genai-project/pull/90)) · #87 녹음 여러 개 한 번에 올리기 · #86 낱말 눌러 듣기 → [설치 파일 v0.2.0](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.0) |
 
 역할별 작업 기록: [총괄](work/00-총괄-한결/LOG.md) ([날짜별](work/00-총괄-한결/날짜별/README.md)) · [기획](work/01-기획-남희/LOG.md) · [마케팅](work/02-마케팅-강현/LOG.md) · [개발](work/03-개발-태림/LOG.md)
 

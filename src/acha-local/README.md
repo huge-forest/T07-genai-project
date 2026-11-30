@@ -14,7 +14,7 @@
 
 ## 설치
 
-1. [Releases](https://github.com/iiankeum/T07-genai-project/releases) 에서 `AchaLocal-Setup-0.1.0.exe`(68MB)를 받아 실행한다. Windows 10 · 11 64비트, 관리자 권한은 필요 없다.
+1. [Releases](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.0) 에서 `AchaLocal-Setup-0.2.0.exe`(68MB)를 받아 실행한다. v0.1.0 을 쓰던 PC 는 그대로 덮어 깔면 된다(단어장 · 기록은 그대로). Windows 10 · 11 64비트, 관리자 권한은 필요 없다.
    - 코드 서명을 하지 않아 「Windows의 PC 보호」 창이 뜰 수 있다 → **추가 정보 → 실행**.
 2. 처음 열면 **설정 → 받아쓰기 모델**에서 `large-v3-turbo`(1.6GB)를 받는다. 처음 한 번만 인터넷을 쓴다.
    - 인터넷이 안 되는 PC 는 다른 PC 에서 받은 모델 폴더를 복사해 와서 「인터넷이 안 되는 PC 라면」에 경로를 적는다.
