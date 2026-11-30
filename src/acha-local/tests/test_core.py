@@ -223,5 +223,43 @@ class Seed(unittest.TestCase):
         self.assertEqual(s["glossary"], "")
 
 
+class BrokenUpload(unittest.TestCase):
+    """여러 개를 올릴 때 깨진 파일 하나는 알아듣는 말로 실패하고, 올린 파일은 치운다(#87)."""
+
+    def test_broken_file_message_and_cleanup(self):
+        from unittest import mock
+        from app import server
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            bad = tmp / "깨진.m4a"
+            bad.write_bytes(b"not audio")
+            with mock.patch.object(server, "UPLOAD_DIR", tmp), \
+                 mock.patch.object(server.eng, "load_audio", side_effect=RuntimeError("Invalid data C:\\경로")):
+                with self.assertRaises(ValueError) as cm:
+                    server.App._read_audio(bad)
+            self.assertIn("녹음 파일을 읽지 못했어요", str(cm.exception))
+            self.assertNotIn("경로", str(cm.exception))
+            self.assertFalse(bad.exists())
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_unfinished_job_drops_only_upload(self):
+        from unittest import mock
+        from app import server
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            up, kept = tmp / "a.wav", tmp / "notes-a.wav"
+            up.write_bytes(b"x")
+            kept.write_bytes(b"x")
+            with mock.patch.object(server, "UPLOAD_DIR", tmp):
+                server.App._drop_upload({"audio": str(up)})
+                server.App._drop_upload({"audio": str(Path(tempfile.gettempdir()) / "다른곳.wav")})
+                server.App._drop_upload({})
+            self.assertFalse(up.exists())
+            self.assertTrue(kept.exists())
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main()

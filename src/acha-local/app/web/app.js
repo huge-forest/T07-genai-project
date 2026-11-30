@@ -104,22 +104,37 @@ async function loadGlossSelects() {
 }
 
 // ---------------------------------------------------------------- 받아쓰기
-let picked = null; // {blob, name}
-function setPicked(blob, name) {
-  picked = { blob, name };
-  const p = $('#picked'); p.hidden = false;
-  const mb = (blob.size / 1048576).toFixed(1);
-  p.innerHTML = `<span><b>${esc(name)}</b> <span class="muted">· ${mb}MB</span></span><button class="btn small ghost" id="unpick">빼기</button>`;
-  $('#unpick').onclick = () => { picked = null; p.hidden = true; $('#startBtn').disabled = true; };
-  $('#startBtn').disabled = false;
+// 녹음은 여러 개를 한 번에 넣을 수 있다. 위에서부터 차례로 받아쓴다(2026-11-30 현장 의견 · #87).
+let picked = []; // [{blob, name}]
+let batchRunning = false;
+function addPicked(list) {
+  for (const f of list) {
+    if (!picked.some((p) => p.name === f.name && p.blob.size === f.blob.size)) picked.push(f);
+  }
+  renderPicked();
 }
+function renderPicked() {
+  const p = $('#picked');
+  p.hidden = !picked.length;
+  p.innerHTML = picked.map((f, i) => `<div class="picked-row"><span><b>${esc(f.name)}</b> <span class="muted">· ${(f.blob.size / 1048576).toFixed(1)}MB</span></span><button class="btn small ghost" data-unpick="${i}">빼기</button></div>`).join('')
+    + (picked.length > 1 ? `<div class="picked-row muted"><span>모두 ${picked.length}개 · 위에서부터 차례로 받아써요</span><button class="btn small ghost" data-unpick="all">모두 빼기</button></div>` : '');
+  $('#startBtn').disabled = !picked.length || batchRunning;
+  $('#startBtn').textContent = picked.length > 1 ? `받아쓰기 시작 (${picked.length}개)` : '받아쓰기 시작';
+}
+$('#picked').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-unpick]');
+  if (!b) return;
+  if (b.dataset.unpick === 'all') picked = []; else picked.splice(+b.dataset.unpick, 1);
+  renderPicked();
+});
+const filesOf = (fileList) => [...fileList].map((f) => ({ blob: f, name: f.name }));
 const drop = $('#drop');
 drop.addEventListener('click', () => $('#file').click());
 drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
-$('#file').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) setPicked(f, f.name); e.target.value = ''; });
+$('#file').addEventListener('change', (e) => { addPicked(filesOf(e.target.files)); e.target.value = ''; });
 ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
-drop.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) setPicked(f, f.name); });
+drop.addEventListener('drop', (e) => addPicked(filesOf(e.dataTransfer.files)));
 
 // 녹음
 let rec = null, recChunks = [], recStart = 0, recTimer = null;
@@ -134,7 +149,7 @@ $('#recBtn').addEventListener('click', async () => {
       stream.getTracks().forEach((t) => t.stop());
       clearInterval(recTimer);
       const stamp = new Date().toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(/\s/g, ' ');
-      setPicked(new Blob(recChunks, { type: 'audio/webm' }), `녹음 ${stamp}.webm`);
+      addPicked([{ blob: new Blob(recChunks, { type: 'audio/webm' }), name: `녹음 ${stamp}.webm` }]);
       $('#recBtn').classList.remove('on'); $('#recLabel').textContent = '지금 녹음하기'; $('#recTime').textContent = '';
       rec = null;
     };
@@ -170,20 +185,83 @@ $('#newGloss').addEventListener('change', () => { api('POST', 'settings', { glos
 $('#newContext').addEventListener('input', updateNewPlan);
 $('#newContext').addEventListener('change', () => api('POST', 'settings', { context: $('#newContext').value }).catch(() => {}));
 
+// 받아쓰기 줄: 파일을 하나씩 넘기며 바로 줄을 세운다. 서버는 받은 순서대로 하나씩 받아쓴다.
+// 한 파일이 실패해도 나머지는 계속하고, 끝난 것은 기록에 하나씩 쌓인다.
+const ENDED = ['done', 'error', 'cancelled'];
+let batch = [];
+let batchStop = false;
+function renderQueue() {
+  const box = $('#queueBox');
+  box.hidden = !batch.length;
+  if (!batch.length) return;
+  const done = batch.filter((x) => x.state === 'done').length;
+  const ended = batch.filter((x) => ENDED.includes(x.state)).length;
+  const failed = batch.filter((x) => x.state === 'error').length;
+  $('#queueHead').textContent = ended === batch.length
+    ? `녹음 ${batch.length}개 중 ${done}개를 받아썼어요${failed ? ` · ${failed}개 실패` : ''}`
+    : `녹음 ${batch.length}개 중 ${done}개 끝 · 위에서부터 차례로 받아써요`;
+  $('#queueList').innerHTML = batch.map((it) => {
+    const pct = Math.round((it.progress || 0) * 100);
+    const status = it.state === 'running' ? `${esc(it.stage || '받아쓰는 중')} ${pct}%`
+      : it.state === 'done' ? '끝' : it.state === 'error' ? `실패 — ${esc(it.error || '')}`
+        : it.state === 'cancelled' ? '그만둠' : esc(it.stage || '기다리는 중');
+    return `<div class="q-row ${it.state}"><div class="row between"><b class="q-name">${esc(it.name)}</b>`
+      + `<span class="q-status">${status}${it.state === 'done' ? ` <button class="btn small" data-open="${esc(it.noteId)}">열기</button>` : ''}</span></div>`
+      + (it.state === 'running' ? `<div class="bar"><div style="width:${pct}%"></div></div>` : '') + '</div>';
+  }).join('');
+  $('#queueCancel').hidden = ended === batch.length;
+  $('#queueClose').hidden = ended !== batch.length;
+}
+$('#queueList').addEventListener('click', (e) => { const b = e.target.closest('[data-open]'); if (b) openNote(b.dataset.open); });
+$('#queueClose').addEventListener('click', () => { batch = []; renderQueue(); });
+$('#queueCancel').addEventListener('click', () => {
+  batchStop = true;
+  for (const it of batch) {
+    if (it.jobId && !ENDED.includes(it.state)) api('POST', `jobs/${it.jobId}/cancel`).catch(() => {});
+  }
+});
+
 $('#startBtn').addEventListener('click', async () => {
-  if (!picked) return;
-  $('#startBtn').disabled = true;
-  try {
-    showJob('#jobBox', '#jobStage', '#jobBar', '#jobPct', { stage: '파일을 넘기는 중', progress: 0 });
-    const up = await api('POST', `upload?name=${encodeURIComponent(picked.name)}`, picked.blob, true);
-    const { jobId } = await api('POST', 'transcribe', {
-      uploadId: up.uploadId, glossary: $('#newGloss').value, context: $('#newContext').value,
-      language: $('#newLang').value, title: picked.name.replace(/\.[^.]+$/, ''),
-    });
-    const job = await watchJob(jobId, '#jobBox', '#jobStage', '#jobBar', '#jobPct');
-    if (job.state === 'done') { picked = null; $('#picked').hidden = true; openNote(job.result.noteId); }
-    else $('#startBtn').disabled = false;
-  } catch (e) { fail(e); $('#jobBox').hidden = true; $('#startBtn').disabled = false; }
+  if (!picked.length || batchRunning) return;
+  const opts = { glossary: $('#newGloss').value, context: $('#newContext').value, language: $('#newLang').value };
+  batch = picked.splice(0).map((f) => ({ ...f, state: 'wait', stage: '기다리는 중', progress: 0, jobId: null, noteId: null, error: '' }));
+  batchRunning = true; batchStop = false;
+  renderPicked(); renderQueue();
+  const items = batch;
+  const sending = (async () => {
+    for (const it of items) {
+      if (batchStop) { it.state = 'cancelled'; continue; }
+      try {
+        it.stage = '파일을 넘기는 중'; renderQueue();
+        const up = await api('POST', `upload?name=${encodeURIComponent(it.name)}`, it.blob, true);
+        const { jobId } = await api('POST', 'transcribe', { uploadId: up.uploadId, ...opts, title: it.name.replace(/\.[^.]+$/, '') });
+        it.jobId = jobId; it.state = 'queued'; it.stage = '기다리는 중';
+        if (batchStop) api('POST', `jobs/${jobId}/cancel`).catch(() => {});
+      } catch (e) { it.state = 'error'; it.error = e.message; }
+      it.blob = null; // 넘긴 뒤에는 메모리에서 놓는다
+      renderQueue();
+    }
+  })();
+  while (!items.every((x) => ENDED.includes(x.state))) {
+    for (const it of items.filter((x) => x.jobId && !ENDED.includes(x.state))) {
+      try {
+        const job = await api('GET', `jobs/${it.jobId}`);
+        Object.assign(it, { state: job.state, stage: job.stage, progress: job.progress || 0 });
+        if (job.state === 'done') { it.noteId = job.result.noteId; it.progress = 1; }
+        if (job.state === 'error') it.error = job.error;
+      } catch { /* 다음 차례에 다시 묻는다 */ }
+    }
+    if (batch === items) renderQueue();
+    await new Promise((r) => setTimeout(r, 700));
+  }
+  await sending;
+  batchRunning = false;
+  renderPicked();
+  if (batch !== items) return;
+  renderQueue();
+  const done = items.filter((x) => x.state === 'done');
+  if (items.length === 1 && done.length === 1) { batch = []; renderQueue(); openNote(done[0].noteId); return; }
+  if (done.length) toast(`${done.length}개를 받아썼어요. 기록에 쌓였어요.`);
 });
 let currentJob = null;
 $('#cancelBtn').addEventListener('click', () => currentJob && api('POST', `jobs/${currentJob}/cancel`).catch(fail));
