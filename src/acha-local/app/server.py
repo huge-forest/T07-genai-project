@@ -25,7 +25,7 @@ from urllib.parse import parse_qs, quote, urlparse
 
 from glossary_stt import __version__
 from glossary_stt import engine as eng
-from glossary_stt import evaluate, gpu, pipeline
+from glossary_stt import defaults, evaluate, gpu, pipeline
 from glossary_stt.correct import Corrector, pieces_text, to_pieces
 from glossary_stt.glossary import Entry, Glossary
 
@@ -59,14 +59,16 @@ class App:
     def __init__(self):
         for d in (GLOSS_DIR, NOTES_DIR, UPLOAD_DIR):
             d.mkdir(parents=True, exist_ok=True)
-        if not any(GLOSS_DIR.glob("*.csv")) and EXAMPLES.is_dir():
-            for f in EXAMPLES.glob("*.csv"):
-                shutil.copy(f, GLOSS_DIR / f.name)
         self.settings = {"model": "large-v3-turbo", "device": "auto", "language": "ko", "glossary": "", "context": ""}
         try:
             self.settings.update(json.loads(SETTINGS.read_text(encoding="utf-8")))
         except Exception:  # noqa: BLE001
             pass
+        try:
+            if defaults.seed(GLOSS_DIR, EXAMPLES, self.settings):
+                self.save_settings()
+        except Exception:  # noqa: BLE001
+            log.exception("기본 단어장 넣기 실패")
         self.token = secrets.token_urlsafe(24)
         self.engine: eng.Engine | None = None
         self.engine_state = {"state": "none", "message": "", "model": ""}

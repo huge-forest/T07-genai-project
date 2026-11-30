@@ -2,9 +2,12 @@
 
     .venv\\Scripts\\python -m unittest discover -s tests
 """
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
 
-from glossary_stt import jamo
+from glossary_stt import defaults, jamo
 from glossary_stt.correct import Corrector, apply, to_pieces, pieces_text
 from glossary_stt.glossary import Glossary, Entry
 from glossary_stt.hints import plan_hints
@@ -138,6 +141,86 @@ class TestEvaluateConditions(unittest.TestCase):
         by_key = {k: o for k, _, o in CONDITIONS}
         self.assertEqual(by_key["prompt"]["two_pass"], "off")
         self.assertEqual(by_key["hotwords1"]["two_pass"], "off")
+
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "glossary_stt" / "examples"
+
+
+class DefaultGlossary(unittest.TestCase):
+    """처음부터 들어 있는 「자동차부품-기본」 단어장(2026-11-30 현장 의견 · #88)."""
+
+    def setUp(self):
+        self.gl = Glossary.load(EXAMPLES / "자동차부품-기본.csv")
+
+    def test_loads_and_has_no_customer_names(self):
+        self.assertGreaterEqual(len(self.gl.entries), 100)
+        self.assertFalse([e.term for e in self.gl.entries if "거래처" in e.note])
+
+    def test_alias_never_another_term(self):
+        terms = {jamo.squash(e.term): e.term for e in self.gl.entries}
+        owner = {}
+        for e in self.gl.entries:
+            for a in e.aliases:
+                s = jamo.squash(a)
+                self.assertNotIn(s, terms, (e.term, a))
+                self.assertEqual(owner.setdefault(s, e.term), e.term, a)
+                self.assertGreaterEqual(len(s), 2, a)
+
+    def test_field_words_fixed(self):
+        text = "쇼바 두 짝이랑 라지에다 하나, 미미도요. 밧데리 하나, 아반대 년식은 18년식이고 앗세이로 주세요."
+        self.assertEqual(apply(text, Corrector(self.gl).find(text)),
+                         "쇼크업소버 두 짝이랑 라디에이터 하나, 엔진마운트도요. 배터리 하나, 아반떼 연식은 18년식이고 ASSY로 주세요.")
+
+    def test_plain_talk_not_auto_changed(self):
+        c = Corrector(self.gl)
+        for text in ("그 차이는 미미해서 상관없어요.", "아침에 모닝커피 마시고 출발했어요.", "레이저 프린터로 뽑아 드릴게요.",
+                     "브레이크 밟을 때 소리가 나요.", "타이밍이 안 맞아서 못 받았어요.", "보닛 열어 보니까 냉각수가 없더라고요."):
+            self.assertEqual(apply(text, c.find(text)), text)
+
+
+class Seed(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.ex = self.tmp / "examples"
+        self.ex.mkdir()
+        (self.ex / "자동차부품-기본.csv").write_text("낱말\n펜더\n", encoding="utf-8-sig")
+        (self.ex / "가짜예시.csv").write_text("낱말\n임베딩\n", encoding="utf-8-sig")
+        self.gd = self.tmp / "glossaries"
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_fresh_install_gets_all_and_default_selected(self):
+        s = {"glossary": ""}
+        self.assertTrue(defaults.seed(self.gd, self.ex, s))
+        self.assertEqual(sorted(p.name for p in self.gd.glob("*.csv")), ["가짜예시.csv", "자동차부품-기본.csv"])
+        self.assertEqual(s["glossary"], "자동차부품-기본")
+        self.assertEqual(s["seededGlossaries"], ["자동차부품-기본"])
+
+    def test_existing_pc_gets_default_but_keeps_choice(self):
+        self.gd.mkdir()
+        (self.gd / "내 단어장.csv").write_text("낱말\n가나다\n", encoding="utf-8-sig")
+        s = {"glossary": "내 단어장"}
+        self.assertTrue(defaults.seed(self.gd, self.ex, s))
+        self.assertTrue((self.gd / "자동차부품-기본.csv").is_file())
+        self.assertFalse((self.gd / "가짜예시.csv").exists())   # 예시는 처음 깔 때만
+        self.assertEqual(s["glossary"], "내 단어장")
+
+    def test_never_overwrites_same_name(self):
+        self.gd.mkdir()
+        mine = self.gd / "자동차부품-기본.csv"
+        mine.write_text("낱말\n내가 고친 낱말\n", encoding="utf-8-sig")
+        defaults.seed(self.gd, self.ex, {"glossary": ""})
+        self.assertIn("내가 고친 낱말", mine.read_text(encoding="utf-8-sig"))
+
+    def test_deleted_default_stays_deleted(self):
+        s = {"glossary": ""}
+        defaults.seed(self.gd, self.ex, s)
+        (self.gd / "자동차부품-기본.csv").unlink()
+        s["glossary"] = ""
+        self.assertFalse(defaults.seed(self.gd, self.ex, s))
+        self.assertFalse((self.gd / "자동차부품-기본.csv").exists())
+        self.assertEqual(s["glossary"], "")
 
 
 if __name__ == "__main__":
