@@ -8,7 +8,7 @@ T07 팀원이 이 저장소에 글과 코드를 올릴 때 지키는 약속입�
 |---|---|---|
 | 아이디어 제안 | `docs/ideas/` | `아이디어명.md` (띄어쓰기는 `-`) — [템플릿](docs/ideas/00_template.md) 복사 |
 | 회의록 | `docs/meetings/` | `YYYY-MM-DD.md` — [템플릿](docs/meetings/_template.md) 복사 |
-| 리서치 메모 | `docs/research/` | `주제.md` |
+| 리서치 메모 | 역할 폴더의 `자료/` (예: `work/01-기획-남희/자료/`) | `조사-주제.md` |
 | 홍보 기록 | `docs/promotion/` | `YYYY-MM-DD-채널.md` |
 | 시스템 구성도 | `docs/시스템구성도/` | `T07-시스템구성도.pdf` · 원본은 `원본/` — [안내](docs/시스템구성도/README.md) |
 | 역할별 작업 과정 · 산출물 | `work/<번호>-<역할>-<이름>/` | `LOG.md`(작업 기록) · `산출물/` · `자료/` — [안내](work/README.md) |

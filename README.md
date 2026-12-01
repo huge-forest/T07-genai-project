@@ -46,12 +46,13 @@ AI 가 만든 카드는 **초안**이다. 주문을 확정하고 출고하는 �
 
 | 때 | 한 일 | 기록 |
 |---|---|---|
-| 11/05 ~ 11/08 | 팀원 4명이 아이디어 8개를 내고 투표 | [아이디어](docs/ideas/) |
+| 11/05 ~ 11/08 | 팀원 4명이 아이디어 7개를 내고 투표 — 7번 「AI 전화 주문 받아쓰기」 3표 | [아이디어](docs/ideas/README.md) · [투표](https://github.com/iiankeum/T07-genai-project/discussions/1) |
 | 11/11 | 킥오프 — 7번 「AI 전화 주문 받아쓰기」 확정 · 첫 프로토타입들 | [킥오프 회의록](docs/meetings/2026-11-11.md) · [프로토타입](src/prototypes/) |
+| 11/17 ~ 11/24 | 기획서 v1.4 ~ v1.7 — 개발 기획서 · 개발 요청서 · 정보 구조도, 11/24 통합기획서 v1.7 | [기획서 v1.7](work/01-기획-남희/산출물/기획서-v1.7/) · [기획 산출물 안내](work/01-기획-남희/산출물/README.md) |
 | 11/18 | 서비스명 「아차」 확정(콜노트 → 아맞다 → 아차) · v1.6 개발 | [11/18 회의록](docs/meetings/2026-11-18.md) |
 | 11/19 ~ 11/20 | v1.6 데모 서버 배포 · 파란 주문서 · 소개 페이지 · 무료 체험 신청 | [개발 일지](work/03-개발-태림/LOG.md) |
 | 11/23 ~ 11/24 | 실제 대리점 통화 200건으로 v1.6 시험 · 두 모델 비교 | [실제 녹음 시험](work/00-총괄-한결/실제녹음-시험/README.md) |
-| 11/16 ~ 11/25 | 인스타 · 유튜브 쇼츠 홍보, 매일 지표 기록, 계정 정지 사건과 새 계정 | [홍보 기록](docs/promotion/) · [지표](docs/promotion/지표-일별.md) |
+| 11/16 ~ | 인스타 · 유튜브 쇼츠 홍보(12/1 까지 게시 기록 28개), 매일 지표 기록, 계정 정지 사건과 새 계정 | [홍보 기록](docs/promotion/README.md) · [지표](docs/promotion/지표-일별.md) |
 | 11/25 | 제품 코드를 `main` 에 합침(#45) · 마일스톤 설정 | [11/25 회의록](docs/meetings/2026-11-25.md) · [마일스톤](https://github.com/iiankeum/T07-genai-project/milestones) |
 | 11/25 | 받아쓰기 원리를 떼어 낸 Windows 프로그램 「아차(로컬)」 v0.1.0 공개 | [아차(로컬)](src/acha-local/README.md) · [설치 파일](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.1.0) |
 | 11/30 | 현업자 12명 현장 시험 — 의견 3가지(낱말 눌러 듣기 · 여러 개 올리기 · 기본 자동차 단어장)를 이슈로 | [현장 시험 결과](work/00-총괄-한결/현장-시험/2026-11-30.md) · [#86](https://github.com/iiankeum/T07-genai-project/issues/86) · [#87](https://github.com/iiankeum/T07-genai-project/issues/87) · [#88](https://github.com/iiankeum/T07-genai-project/issues/88) · 같은 날 #88 기본 자동차 단어장을 넣음([PR #90](https://github.com/iiankeum/T07-genai-project/pull/90)) · #87 녹음 여러 개 한 번에 올리기 · #86 낱말 눌러 듣기 → [설치 파일 v0.2.0](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.0) |
