@@ -1,4 +1,4 @@
-# 아차(로컬) 설치 파일 만들기 — 저장소 뿌리에서:  powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+﻿# 아차(로컬) 설치 파일 만들기 — 저장소 뿌리에서:  powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
