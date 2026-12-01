@@ -137,4 +137,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
     check_app(args.executable.resolve(), args.version, args.transcribe or args.model_dir,
               args.model_dir.resolve() if args.model_dir else None)
-    print("설치본 검사 통과")
+    print("Packaged app smoke test passed.")
