@@ -7,7 +7,7 @@
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | 받아쓰기 엔진 | MIT |
 | [CTranslate2](https://github.com/OpenNMT/CTranslate2) | 모델 실행 | MIT |
 | [Silero VAD](https://github.com/snakers4/silero-vad) (faster-whisper 에 들어 있음) | 말소리 구간 찾기 | MIT |
-| [ONNX Runtime](https://github.com/microsoft/onnxruntime) | VAD 실행 | MIT |
+| [ONNX Runtime](https://onnxruntime.ai/) | VAD 실행 | MIT |
 | [PyAV](https://github.com/PyAV-Org/PyAV) | 소리 파일 풀기 | BSD-3-Clause |
 | [FFmpeg](https://ffmpeg.org/) (PyAV 에 들어 있음, 동적 연결) | 소리 파일 풀기 | LGPL-2.1+ · 소스: https://ffmpeg.org/download.html |
 | [tokenizers](https://github.com/huggingface/tokenizers) | 힌트 길이 재기 | Apache-2.0 |

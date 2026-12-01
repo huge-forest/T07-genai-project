@@ -14,23 +14,25 @@
 - `아차-로컬/` — 단어장 끼운 오프라인 받아쓰기 프로그램 「아차(로컬)」 v0.1 을 만든 기록([안내](아차-로컬/README.md) · 11/25 밤). 이력 · 정한 것 · 원리 조사 · 시험 기록 · 숫자 원본
 - `자료/` — 서버 운영 일지 · 음성 인식 결정 기록 · 총괄 결정 기록
 
-## 지금 상태 (2026-11-25 저녁 · AI 작업방이 채움)
+## 지금 상태 (2026-12-02 · AI 가 채움)
 - **데모 서버**: 아차 v1.6(`1f890e6`)이 11/20 부터 돈다. 받아쓰기 일꾼은 서버에 붙어 있지 않다([서버 운영 일지](자료/서버-운영-일지.md)).
 - **실제 녹음**: 대리점 하루치 200건(11/17)으로 v1.6 을 PC 안에서 돌렸다. 받아쓰기 200건 성공. 주문 카드는 작은 PC 안 모델로는 그대로 쓰기 어렵고, 큰 모델은 깨끗하지만 무겁다. **사람이 들으며 맞는지 보는 일은 아직 안 했다**([실제 녹음 시험](실제녹음-시험/README.md)).
 - **거래처는 전화번호로**: 녹음 파일 이름에 건 사람 번호 · 통화 시각이 있다. 통화의 8할이 다시 건 번호였고, 같은 번호에 AI 가 적은 거래처 이름은 한 번도 같지 않았다. 보내는 프로그램이 파일 이름에서 번호 · 시각을 읽게 고치는 것이 다음 일이다(11/25 회의 안건).
 - **현장 조건**(11/25 확인): 대리점 PC 는 대부분 그래픽 카드가 없다. 녹음은 통신사 녹취 서비스에서 통화가 끝나면 언제든지 내려받는다.
-- **아차(로컬)**(11/25 밤): 녹음을 PC 안에서 받아쓰고 단어장으로 낱말을 바로잡는 Windows 프로그램 v0.1 을 만들어 [Release](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.1.0)에 설치 파일을 올렸다. 가짜 녹음에서 글자 오류율 9.4% → 5.1%. 실제 녹음으로는 아직 안 쟀다([기록](아차-로컬/README.md)).
-- **열린 PR**: [#45](https://github.com/iiankeum/T07-genai-project/pull/45) `dev` → `main`(아차 v1.6 · 11/11 ~ 11/12 총괄 기록 포함) · [#47](https://github.com/iiankeum/T07-genai-project/pull/47) 첫 프로토타입(11/11) · [#48](https://github.com/iiankeum/T07-genai-project/pull/48) 아차(로컬) v0.1 → `dev`(11/25).
+- **아차(로컬)**: 녹음을 PC 안에서 받아쓰고 단어장으로 낱말을 바로잡는 Windows 프로그램. 11/25 v0.1.0, 11/30 현장 의견 3가지를 고친 [v0.2.0](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.0). 가짜 녹음 글자 오류율은 단어장 없이 9.4% → 가짜예시 단어장 5.1% · 기본 자동차 단어장 6.1%(차이는 지어낸 거래처 이름 3개 몫 — [아차(로컬) 안내](../../src/acha-local/README.md)). 실제 녹음으로는 아직 안 쟀다.
+- **현장 시험**(11/30): 현업자 12명이 써 보고 낸 의견 3가지를 이슈 #86 ~ #88 로 올리고 같은 날 모두 고쳤다([결과](현장-시험/2026-11-30.md)). 설치 · 받아쓰기 시간 같은 숫자 칸은 아직 비어 있다(#60).
+- **PR**: [#45](https://github.com/iiankeum/T07-genai-project/pull/45) `dev` → `main`(11/25) · [#47](https://github.com/iiankeum/T07-genai-project/pull/47) 첫 프로토타입 · [#48](https://github.com/iiankeum/T07-genai-project/pull/48) 아차(로컬) v0.1(11/27) 모두 합쳤다.
 
 ## 산출물
-- [날짜별 기록](날짜별/README.md) — 11/08 ~ 11/25
+- [날짜별 기록](날짜별/README.md) — 11/08 ~
 - [서버 안내](서버-안내.md) — 주소 · 올리는 법 · 비밀값 관리 · 되돌리는 법 · 만든 AWS 리소스
 - [서버 운영 일지](자료/서버-운영-일지.md) — 배포 이력 · 11/20 v1.6 배포
 - [음성 인식 결정 기록](자료/음성인식-결정-기록.md) — 무엇을 재 봤고 무엇을 골랐나 · 실제 녹음 200건
 - [총괄 결정 기록](자료/총괄-결정-기록.md) — 팀이 정한 것 날짜순 · 사람과 AI 가 나눠 한 일
 - [실제 녹음 시험](실제녹음-시험/README.md) — 결과 · 회의용 한 장 · 도구 · 예시 녹음 5개
-- [아차(로컬)](아차-로컬/README.md) — 단어장 끼운 오프라인 받아쓰기 프로그램 v0.1 · [설치 파일](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.1.0) · [코드(PR #48)](https://github.com/iiankeum/T07-genai-project/pull/48)
-- [현장 시험](현장-시험/2026-11-30-계획.md) — 대리점에서 아차(로컬)를 실제 통화로 써 보는 계획 · [기록 양식](현장-시험/기록-양식.md)(11/30 · #60)
+- [아차(로컬)](아차-로컬/README.md) — 단어장 끼운 오프라인 받아쓰기 프로그램 · [설치 파일 v0.2.0](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.0) · [코드(PR #48)](https://github.com/iiankeum/T07-genai-project/pull/48)
+- [현장 시험 결과](현장-시험/2026-11-30.md) — 11/30 현업자 12명 · 의견 3가지 → #86 ~ #88 → v0.2.0 · [계획](현장-시험/2026-11-30-계획.md) · [기록 양식](현장-시험/기록-양식.md)(#60)
+- [저장소 점검](저장소-점검/2026-12-02.md) — 링크 3,807개 검사 · 처음 보는 사람 눈으로 읽은 결과(12/2 · #65)
 - [시스템 구성도](../../docs/시스템구성도/) — 서버 · 기능 · AI · 음성 처리 한 장
 - [첫 프로토타입](https://github.com/iiankeum/T07-genai-project/pull/47) — 녹음 → 받아쓰기 → 주문 카드(11/11 · PR)
-- `dev` 가지에 있는 것(PR #45 가 합쳐지면 `main` 에도): [받아쓰기 일꾼 · 녹음 폴더 감시](https://github.com/iiankeum/T07-genai-project/blob/dev/src/pc-agent/README.md) · [음성 인식 비교 + 조사 3개](https://github.com/iiankeum/T07-genai-project/blob/dev/work/00-총괄-한결/자료/음성인식-비교.md) · [실제 녹음 가림 평가](https://github.com/iiankeum/T07-genai-project/blob/dev/work/00-총괄-한결/자료/실제모드-가림-평가.md) · [배포 장치 사본](https://github.com/iiankeum/T07-genai-project/blob/dev/ops/server/README.md)
+- 11/25 PR #45 로 `main` 에도 들어온 것: [받아쓰기 일꾼 · 녹음 폴더 감시](https://github.com/iiankeum/T07-genai-project/blob/dev/src/pc-agent/README.md) · [음성 인식 비교 + 조사 3개](https://github.com/iiankeum/T07-genai-project/blob/dev/work/00-총괄-한결/자료/음성인식-비교.md) · [실제 녹음 가림 평가](https://github.com/iiankeum/T07-genai-project/blob/dev/work/00-총괄-한결/자료/실제모드-가림-평가.md) · [배포 장치 사본](https://github.com/iiankeum/T07-genai-project/blob/dev/ops/server/README.md)
