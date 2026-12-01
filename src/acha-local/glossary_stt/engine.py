@@ -26,6 +26,11 @@ VAD_MIN_KEEP = 0.3                 # VAD 가 말의 70% 넘게 지웠으면 VAD 
 
 
 def app_dir() -> Path:
+    if sys.platform == "darwin":
+        home = Path.home()
+        support = home / "Library" / "Application Support" / "AchaLocal"
+        legacy = home / ".local" / "share" / "AchaLocal"
+        return legacy if legacy.is_dir() and not support.exists() else support
     base = os.environ.get("LOCALAPPDATA") or str(Path.home() / ".local" / "share")
     return Path(base) / "AchaLocal"
 
@@ -141,7 +146,7 @@ def load_engine(name: str, device: str = "auto") -> Engine:
     path = local_model_path(name)
     if path is None:
         raise FileNotFoundError(f"모델 {name} 이 아직 없습니다. 먼저 받으세요.")
-    if device in ("auto", "cuda"):
+    if sys.platform != "darwin" and device in ("auto", "cuda"):
         add_cuda_dlls()
         try:
             m = WhisperModel(path, device="cuda", compute_type="float16")

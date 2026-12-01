@@ -1,7 +1,7 @@
 """단어장 받아쓰기 — PC 안에서만 도는 작은 서버와 화면.
 
 이 컴퓨터(127.0.0.1)에서만 열리고, 실행할 때마다 바뀌는 비밀 표(token)가 있어야 API 를 쓸 수 있다.
-녹음 · 단어장 · 받아쓴 글은 모두 %LOCALAPPDATA%\\AchaLocal 에만 저장한다. 인터넷은 모델을 받을 때만 쓴다.
+녹음 · 단어장 · 받아쓴 글은 운영체제의 사용자 데이터 폴더에 저장한다.
 """
 from __future__ import annotations
 
@@ -13,10 +13,12 @@ import queue
 import re
 import secrets
 import shutil
+import subprocess
 import sys
 import threading
 import time
 import traceback
+import unicodedata
 import uuid
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -54,6 +56,10 @@ def now_iso() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
+def display_name(name: str) -> str:
+    return unicodedata.normalize("NFC", name) if sys.platform == "darwin" else name
+
+
 # ---------------------------------------------------------------------------
 class App:
     def __init__(self):
@@ -64,6 +70,7 @@ class App:
             self.settings.update(json.loads(SETTINGS.read_text(encoding="utf-8")))
         except Exception:  # noqa: BLE001
             pass
+        self.settings["glossary"] = display_name(self.settings.get("glossary") or "")
         try:
             if defaults.seed(GLOSS_DIR, EXAMPLES, self.settings):
                 self.save_settings()
@@ -119,6 +126,8 @@ class App:
         threading.Thread(target=run, daemon=True).start()
 
     def start_gpu_install(self):
+        if sys.platform != "win32":
+            raise ValueError("GPU 가속 팩은 Windows 에서만 쓸 수 있어요.")
         if self.gpu["state"] == "running":
             raise ValueError("이미 받는 중입니다.")
         self.gpu.update(state="running", done=0, total=0, message="")
@@ -145,9 +154,9 @@ class App:
         return {
             "version": __version__, "engine": self.engine_state, "download": self.download, "settings": self.settings,
             "models": models, "dataDir": str(DATA), "cudaDirs": eng.add_cuda_dlls() if sys.platform == "win32" else [],
-            "gpu": {**self.gpu, "packInstalled": gpu.installed()},
+            "gpu": {**self.gpu, "cpuOnly": sys.platform == "darwin", "packInstalled": gpu.installed()},
             "busy": sum(1 for j in self.jobs.values() if j["state"] in ("queued", "running")),
-            "samples": [p.name for p in SAMPLES.iterdir() if (p / "reference.txt").is_file()] if SAMPLES.is_dir() else [],
+            "samples": [display_name(p.name) for p in SAMPLES.iterdir() if (p / "reference.txt").is_file()] if SAMPLES.is_dir() else [],
         }
 
     # ---- 단어장 ----
@@ -167,7 +176,7 @@ class App:
                 n = len(Glossary.load(p).entries)
             except Exception:  # noqa: BLE001
                 n = 0
-            out.append({"name": p.stem, "count": n})
+            out.append({"name": display_name(p.stem), "count": n})
         return out
 
     def plan(self, g: Glossary | None, context: str) -> dict:
@@ -486,6 +495,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "open-data" and method == "POST":
             if sys.platform == "win32":
                 os.startfile(str(DATA))  # noqa: S606
+            elif sys.platform == "darwin":
+                subprocess.run(["/usr/bin/open", str(DATA)], check=True)
             return self.send_json({"ok": True})
 
         # 단어장
@@ -628,7 +639,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(404, "없는 기록")
             note = json.loads(p.read_text(encoding="utf-8"))
             if m.group(2) == "/audio":
-                return self.send_file(NOTES_DIR / note["audio"])
+                audio = NOTES_DIR / note["audio"]
+                return self.send_file(audio, "audio/mp4" if audio.suffix.lower() == ".m4a" else None)
             if m.group(2) == "/export":
                 fmt = q("fmt", "txt")
                 text, ctype = export_note(note, fmt)
