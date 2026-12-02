@@ -1,0 +1,37 @@
+name: Acha usage recording
+on:
+  push:
+    branches: [chore/acha-usage-capture-1202]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/app/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-cjk
+      - name: Record the local fixture workspace
+        run: |
+          npm run start:demo -- --port 5627 > /tmp/acha-demo-recording.log 2>&1 &
+          for attempt in {1..50}; do
+            if curl -fsS http://127.0.0.1:5627/healthz >/dev/null 2>&1; then break; fi
+            sleep .2
+          done
+          curl -fsS http://127.0.0.1:5627/healthz || { cat /tmp/acha-demo-recording.log; exit 1; }
+          node tools/montage-product-capture.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: acha-usage-vertical
+          path: src/app/artifacts/montage-video/
+          if-no-files-found: error
