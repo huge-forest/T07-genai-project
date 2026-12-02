@@ -17,8 +17,8 @@ export function startLocalWhisperPreview(stream, {onState,onText}, access) {
   let retryTimer, failures=0;
   let recent=[], latest=null;
   const pending=[], lines=[];
-  function paint(draft=''){
-    onText(lines.join('\n').slice(-12000),draft);
+  function paint(draft='',detail){
+    onText(lines.join('\n').slice(-12000),draft,detail);
   }
   async function pump(){
     if(ended || controller || retryTimer)return;
@@ -40,7 +40,7 @@ export function startLocalWhisperPreview(stream, {onState,onText}, access) {
         },body:pcm,signal:controller.signal,credentials:'same-origin',
       });
       if(!result.ok)throw new Error('preview');
-      const {text}=await result.json();
+      const {text,corrections}=await result.json();
       if(ended)return;
       failures=0;
       onState('listening');
@@ -48,10 +48,11 @@ export function startLocalWhisperPreview(stream, {onState,onText}, access) {
       if(job.final){
         if(words)lines.push(words);
         if(lines.length>300)lines.shift();
-        paint(active?.text);
+        paint(active?.text,{corrections, revision:job.draft && words && !words.startsWith(job.draft)?{from:job.draft,to:words}:null});
       }else if(active?.id===job.id && words){
+        const prior=active.text;
         active.text=words;
-        paint(words);
+        paint(words,{corrections,revision:prior && !words.startsWith(prior)?{from:prior,to:words}:null});
       }
     }catch{
       if(!ended){
@@ -79,7 +80,7 @@ export function startLocalWhisperPreview(stream, {onState,onText}, access) {
     active.speech+=Number(spoken);
     const count=active.frames.length;
     if(active.quiet>=TRAIL_FRAMES||count>=MAX_FRAMES){
-      const job={ id:active.id, frames:active.frames, final:true };
+      const job={ id:active.id, frames:active.frames, final:true, draft:active.text };
       if(latest?.id===job.id)latest=null;
       const qualified=count>=MIN_FRAMES && active.speech>=2;
       active=null;

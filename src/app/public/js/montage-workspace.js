@@ -16,6 +16,7 @@ const routePaths = {
 };
 let operations,
   orders,
+  intake,
   agent,
   noticeTimer,
   timer,
@@ -30,6 +31,7 @@ function route() {
     return { name: params.has('call') ? 'orders' : 'home', callId: params.get('call'), ask: true, params };
   if (path === '/glossary') return { name: 'knowledge', params };
   if (path === '/customers') return { name: 'vehicles', params };
+  if (path === '/calls' && params.get('recording') === '1') return { name: 'orders', recording: true, params };
   if (path === '/board') return { name: 'orders', view: 'board', params };
   if (path.startsWith('/calls/')) {
     try {
@@ -118,7 +120,8 @@ async function draw() {
   }[next.name];
   agent({ route: next.name, callId: next.callId || null, view: next.view, label });
   try {
-    if (next.name === 'orders') await orders.render(next, page);
+    if (next.recording && intake?.mount) intake.mount(page);
+    else if (next.name === 'orders') await orders.render(next, page);
     else await operations.render(next.name, page, next.params);
     if (seq !== renderSeq) return;
     $('view').scrollTop = 0;
@@ -159,7 +162,7 @@ async function start() {
   operations = await initOperations(ctx);
   orders = createOrders({ ...ctx, operations });
   agent = setupAgent(ctx);
-  setupIntake(ctx);
+  intake = setupIntake(ctx);
   workerStatus(meta);
   timer = setInterval(async () => {
     if (!document.hidden) {

@@ -1292,7 +1292,7 @@ button:disabled {opacity:.5;cursor:default}
 }
 
 /* Highlight only order evidence inside the transcript; keep the original design tokens. */
-.transcript-panel mark.hl, .workspace-empty mark.hl {
+.transcript-panel mark.hl, .workspace-empty mark.hl, .recording-order-page mark.hl {
   color:var(--label-strong);
   background:var(--status-cautionary-bg);
   background:color-mix(in srgb, var(--atomic-orange-50) 29%, var(--atomic-common-100));
@@ -1302,22 +1302,27 @@ button:disabled {opacity:.5;cursor:default}
   box-decoration-break:clone;
 }
 
-.recording-transcript-preview {
- position:fixed; bottom:20px; right:calc(min(24.5vw, 352px) + 16px);
- width:min(570px,calc(100vw - 32px)); max-height:60dvh; z-index:26;
- padding:16px 18px; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:12px;
+.recording-order-page { display:grid; gap:14px; }
+.recording-order-page > .page-header h1 { margin:0 0 5px; }
+.recording-order-page > .page-header p { margin:0; color:var(--label-neutral); }
+.recording-transcript-preview,.recording-empty {
+ padding:clamp(16px, 2.6vw, 28px); display:grid; gap:14px;
  background:var(--bg-normal); color:var(--label-normal); border:1px solid var(--line-normal);
- border-radius:18px; box-shadow:0 12px 36px var(--fill-strong);
 }
+.recording-empty { justify-items:start; }
 .recording-transcript-head { display:flex; gap:12px; align-items:center; justify-content:space-between; }
-.recording-transcript-head strong { display:block; font-size:20px; margin-top:4px; }
+.recording-transcript-head h2 { font-size:24px; margin:6px 0 0; }
 .recording-transcript-head button { flex:none; }
 .recording-live-kicker { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--label-neutral); }
 .recording-live-kicker time { font-variant-numeric:tabular-nums; }
 .recording-transcript-preview p,.speech-pack-setup p { margin:0; font-size:13px; color:var(--label-neutral); }
-.recording-transcript-text { min-height:min(116px, 22dvh); max-height:min(225px, 34dvh); overflow:auto; padding:12px; border-radius:12px; background:var(--fill-normal); font-size:17px; line-height:1.65; }
+.recording-transcript-text { min-height:min(160px, 25dvh); max-height:min(380px, 50dvh); overflow:auto; padding:clamp(12px,2vw,18px); border-radius:12px; background:var(--fill-normal); font-size:clamp(18px,2vw,22px); line-height:1.75; }
 .recording-transcript-text [data-live-final],.recording-transcript-text [data-live-interim] { display:block; white-space:pre-wrap; overflow-wrap:anywhere; }
 .recording-transcript-text [data-live-interim] { color:var(--label-alternative); }
-.recording-transcript-text [data-live-state] { word-break:keep-all; }
+.recording-language { display:grid; gap:8px; }
+.recording-legend,.recording-correction { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px; font-size:13px; }
+.recording-correction { padding:10px 12px; background:var(--bg-alternative); border:1px solid var(--line-normal); border-radius:8px; overflow-wrap:anywhere; }
+.recording-correction del { color:var(--label-neutral); }
+.recording-correction strong { color:var(--primary-normal); }
+.recording-correction[hidden] { display:none; }
 .speech-pack-setup { display:flex; gap:10px; align-items:center; }
-@media(max-width:920px) { .recording-transcript-preview { right:16px; bottom:max(12px,env(safe-area-inset-bottom)); } }

@@ -1,8 +1,10 @@
+import { highlight, html, render } from './ui.js';
+import { liveOrderMarks } from './montage-live-language.js';
 import { koreanLocalSpeechStatus, installKoreanLocalSpeech, startLocalSpeechPreview } from './local-speech-preview.js';
 import { startLocalWhisperPreview } from './local-whisper-preview.js';
 
 // 녹음과 파일 업로드를 같은 작업공간의 받아쓰기 대기열로 보낸다.
-export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
+export function setupIntake({ api, meta, openCall, notify, refreshCounts, navigate }) {
   const find = id => document.getElementById(id);
   const modal = find('uploadModal');
   const title = modal.querySelector('.dialog-head span');
@@ -42,17 +44,24 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
   const installButton = setup.querySelector('button');
   const setupText = setup.querySelector('p');
   const preview = document.createElement('section');
-  preview.className = 'recording-transcript-preview';
+  preview.className = 'wds-card recording-transcript-preview';
   preview.hidden = true;
   preview.setAttribute('aria-label','녹음 중 실시간 전사');
   preview.innerHTML = `<header class="recording-transcript-head">
-    <div><span class="recording-live-kicker"><span class="rec-dot" aria-hidden="true"></span> 녹음 중 <time data-live-clock>00:00</time></span><strong>실시간 전사</strong></div>
+    <div><span class="recording-live-kicker"><span class="rec-dot" aria-hidden="true"></span> <span data-live-mode>녹음 중</span> <time data-live-clock>00:00</time></span><h2>실시간 전사</h2></div>
     <button type="button" class="wds-btn wds-btn-outlined wds-btn-sm">녹음 종료</button>
   </header><div class="recording-transcript-text" tabindex="0" aria-label="받아쓴 내용">
     <p data-live-empty>말하면 여기에 받아쓰기 시작해요.</p>
     <span data-live-final></span><span data-live-interim></span>
+  </div>
+  <div class="recording-language">
+    <div class="recording-legend" aria-label="주문 요소 표시"><mark class="hl hl-part">품목</mark><mark class="hl hl-qty">수량</mark><mark class="hl hl-urgent">납기</mark></div>
+    <div class="recording-correction" data-live-correction hidden></div>
   </div><p role="status" data-live-state>한국어 전사를 준비하는 중…</p>`;
-  document.body.append(preview);
+  const captureTitle = preview.querySelector('[data-live-mode]');
+  const correction = preview.querySelector('[data-live-correction]');
+  const stopButton = preview.querySelector('button');
+  let activeSession = false;
   const previewState = preview.querySelector('[data-live-state]');
   const clock = preview.querySelector('[data-live-clock]');
   const placeholder = preview.querySelector('[data-live-empty]');
@@ -67,7 +76,7 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
     'no-speech':'아직 음성을 인식하지 못했어요. 녹음은 계속됩니다.',
     ended:'실시간 전사가 끝났어요. 녹음은 계속됩니다.',
   };
-  preview.querySelector('button').onclick = () => { if (recorder?.state==='recording') recorder.stop(); };
+  stopButton.onclick = () => { if (recorder?.state==='recording') recorder.stop(); };
   let whisperEnabled = false;
   async function speechSetup() {
     const serial = ++configuration;
@@ -90,12 +99,15 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
     if (ready) void speechSetup();
     else setupText.textContent = '한국어 전사를 준비하지 못했어요. 녹음 후 전사는 그대로 사용할 수 있어요.';
   };
-  function endPreview() {
+  function endPreview(clear = true) {
     clearInterval(liveClock);
     stopPreview?.();
     stopPreview = null;
-    preview.hidden = true;
-    finalText.textContent = interimText.textContent = '';
+    if (clear) {
+      activeSession = false;
+      preview.hidden = true;
+      finalText.textContent = interimText.textContent = '';
+    }
   }
   function update() {
     submit.textContent = mode === 'record' ? '마이크 녹음 시작' : '올리고 주문카드 만들기';
@@ -145,6 +157,7 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
       file = null;
       notify(result.status === 'duplicate' ? '이미 접수한 통화를 엽니다.' : '녹음을 접수했습니다.');
       openCall(result.callId, 'card');
+      activeSession = false;
       refreshCounts?.();
     } catch (err) {
       status.textContent = err.message;
@@ -183,7 +196,10 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
       active.onerror = () => { failed = true; };
       active.onstop = () => {
         clearTimeout(timer);
-        endPreview();
+        endPreview(false);
+        captureTitle.textContent = '녹음 완료';
+        stopButton.disabled = true;
+        previewState.textContent = '주문 카드를 만들고 있어요.';
         stream.getTracks().forEach(track => track.stop());
         recorder = null;
         if (token !== captureToken) return;
@@ -191,9 +207,10 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
         const type = active.mimeType || chunks[0]?.type || '';
         const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
         file = new File(chunks, '통화녹음.' + ext, { type });
-        modal.classList.add('open');
         if (failed || !file.size || size > maxBytes) {
           file = null;
+          modal.classList.add('open');
+          previewState.textContent = '이 녹음을 저장하지 못했어요.';
           status.textContent = size > maxBytes ? '녹음 용량 한도를 초과했습니다.' : '녹음을 저장하지 못했습니다. 마이크를 확인해 주세요.';
         }
         update();
@@ -204,8 +221,18 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
       recordedAt = new Date().toISOString();
       timer = setTimeout(() => { if (active.state === 'recording') active.stop(); }, maxSeconds * 1000);
       modal.classList.remove('open');
+      activeSession = true;
       preview.hidden = false;
       placeholder.hidden = false;
+      stopButton.disabled = false;
+      captureTitle.textContent = '녹음 중';
+      finalText.textContent = interimText.textContent = '';
+      correction.hidden = true;
+      correction.replaceChildren();
+      if (location.hash === '#/calls?recording=1') {
+        const mount = document.querySelector('[data-recording-mount]');
+        if (mount) mount.replaceChildren(preview);
+      } else navigate('orders', {recording:'1'});
       const started = performance.now();
       const tick = () => {
         const seconds = Math.floor((performance.now() - started)/1000);
@@ -216,11 +243,18 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
       previewState.textContent = '한국어 전사를 준비하는 중…';
       const events = {
         onState: state => { previewState.textContent = stateLabels[state] || stateLabels.unavailable; },
-        onText:(final,interim) => {
+        onText:(final,interim,detail) => {
           const scroll = finalText.parentElement;
           const atEnd = scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop < 32;
-          if(finalText.textContent!==final)finalText.textContent=final;
-          if(interimText.textContent!==interim)interimText.textContent=interim;
+          if(finalText.textContent!==final)render(finalText,highlight(final,liveOrderMarks(final)));
+          if(interimText.textContent!==interim)render(interimText,highlight(interim,liveOrderMarks(interim)));
+          const exact=detail?.corrections?.at(-1);
+          const fix=exact || detail?.revision;
+          if (fix) {
+            const clip=s=>String(s).length>45?String(s).slice(0,45)+'…':String(s);
+            render(correction, html`<strong>${exact ? '용어집 교정' : '전사 초안 갱신'}</strong><del>${clip(fix.from)}</del><span aria-hidden="true">→</span><span>${clip(fix.to)}</span>`);
+            correction.hidden = false;
+          }
           placeholder.hidden=Boolean(final||interim);
           if(atEnd)scroll.scrollTop=scroll.scrollHeight;
         },
@@ -228,7 +262,7 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
       stopPreview = whisperEnabled
         ? startLocalWhisperPreview(stream, events, meta.access)
         : startLocalSpeechPreview(stream.getAudioTracks()[0], events);
-      notify('마이크 녹음을 시작했습니다.');
+
     } catch (err) {
       stream?.getTracks().forEach(track => track.stop());
       status.textContent = err.name === 'NotAllowedError' ? '마이크 권한을 허용해 주세요.' : '마이크를 시작하지 못했습니다. 입력 장치를 확인해 주세요.';
@@ -254,4 +288,18 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
   });
   drop.querySelector('.typo-caption-1').textContent = 'mp3, m4a, wav, webm 등 · 최대 ' + maxBytes / 1048576 + 'MB';
   update();
+  return {
+    mount(root) {
+      root.className = 'recording-order-page';
+      render(root,html`<nav class="breadcrumb-bar" aria-label="현재 위치"><a href="#/calls">통화 · 주문</a><span>새 통화 녹음</span></nav>
+        <header class="page-header"><div><h1>새 통화 녹음</h1><p>받아쓴 내용과 주문 요소를 녹음 중에 확인하세요.</p></div></header>
+        <div data-recording-mount></div>`);
+      const anchor = root.querySelector('[data-recording-mount]');
+      if(activeSession)anchor.append(preview);
+      else {
+        render(anchor,html`<section class="wds-card recording-empty"><p>현재 진행 중인 녹음이 없어요.</p><button type="button" class="wds-btn wds-btn-primary">새 통화 녹음</button></section>`);
+        anchor.querySelector('button').onclick=()=>show('record');
+      }
+    },
+  };
 }

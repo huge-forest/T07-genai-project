@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { config } from '../lib/config.mjs';
 import { requireRole } from '../lib/auth.mjs';
 import { HttpError,readBody } from '../lib/http.mjs';
+import { dictionaryForAi } from '../lib/repo.mjs';
+import { correctLocalPreview } from '../lib/local-preview-language.mjs';
 const tool=fileURLToPath(new URL('../tools/local-speech-preview.py',import.meta.url));
 const cap=16000*2*6;
 const loopback=new Set(['127.0.0.1','::1','::ffff:127.0.0.1']);
@@ -82,7 +84,10 @@ export function register(r) {
     try{
       const pcm=await readBody(req,cap);
       if(pcm.length<32000||pcm.length%2)throw new HttpError(400,'preview_audio','녹음 조각을 읽을 수 없습니다.');
-      try{return {text:await decode(conf,pcm)};}
+      try{
+        const raw=await decode(conf,pcm);
+        return raw?correctLocalPreview(raw,dictionaryForAi().glossary):{text:'',corrections:[]};
+      }
       catch{throw new HttpError(503,'preview_worker','기기 내 미리보기를 사용할 수 없습니다.');}
     }finally{busy=false;}
   });
