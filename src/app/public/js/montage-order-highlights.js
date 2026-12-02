@@ -1,7 +1,7 @@
 import { buildMarks } from './pages/call-util.js';
 
 const orderKinds = new Set(['part','qty','car','urgent']);
-const quantity = /(?<![\p{L}\p{N}])(?:\d{1,3}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(?:세트|박스|개|짝|통|장|대)(?![가-힣])/gu;
+const quantity = /(?<![\p{L}\p{N}])(?:\d{1,3}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(?:세트|박스|개|짝|통|장|대)(?=$|[^\p{L}\p{N}]|(?:이요|요|입니다|이고|이랑|하고|만|씩|가|를)(?![가-힣]))/gu;
 const dueWindow = /(?:오늘|내일|모레)(?:\s*(?:오전|오후|아침|저녁|까지))?|(?:오전|오후)\s*(?:\d{1,2}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*시(?:\s*반)?/gu;
 
 export function orderTranscriptMarks(text, card) {

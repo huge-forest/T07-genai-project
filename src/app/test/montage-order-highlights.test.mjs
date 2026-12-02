@@ -14,5 +14,7 @@ test('제품과 수량의 실제 전사 근거만 형광 표시하고 연락처�
 test('납기 표현은 납기 확인 문장에서만 표시한다',()=>{
   assert.deepEqual(orderTranscriptMarks('내일 오전까지 보내 주세요.',{due:'내일 오전'}),[{text:'내일 오전',kind:'urgent'}]);
   assert.deepEqual(orderTranscriptMarks('오늘은 안 바빠요.',{due:'오늘'}),[]);
+  assert.ok(orderTranscriptMarks('디스크 두 장이요',{items:[{part:'디스크'}]}).some(m=>m.text==='두 장'));
+  assert.ok(!orderTranscriptMarks('장난 두 개념', {items:[{part:'장난'}]}).some(m=>m.kind==='qty'));
   assert.deepEqual(orderTranscriptMarks('두 개 준비됐어요.',null),[]);
 });
