@@ -15,11 +15,13 @@
 ## 설치
 
 1. [Releases](https://github.com/iiankeum/T07-genai-project/releases)에서 운영체제에 맞는 파일을 받아 설치한다.
-   - **Windows 10·11 x64**에서는 `AchaLocal-Setup-<버전>.exe`를 실행한다. 기존 설치 위에 덮어 깔면 사용자 자료를 이어 쓸 수 있다. 관리자 권한은 필요 없다. 코드 서명이 없어 「Windows의 PC 보호」 창이 뜰 수 있다.
-   - **Apple Silicon Mac(macOS 14 이상)**에서는 `AchaLocal-<버전>-macOS-arm64.dmg`를 열고 `AchaLocal.app`을 응용 프로그램 폴더에 끌어놓는다. 앱을 실행하면 기본 브라우저에 아차 화면이 열린다. 처음 녹음할 때 브라우저에서 마이크 사용을 허용한다. macOS 설치본은 v0.2.1부터 빌드하며 임시 서명(ad hoc)을 사용한다.
+   - **Windows 10·11 x64**에서는 `AchaLocal-Setup-<버전>.exe`를 실행한다. 기존 설치 위에 덮어 깔면 사용자 자료를 이어 쓸 수 있다. 관리자 권한은 필요 없다. 코드 서명이 없어 「Windows의 PC 보호」 창이 뜰 수 있다. 팀 저장소에서 받은 신뢰할 수 있는 테스트 설치본인 경우에만 **추가 정보 → 실행**을 선택한다.
+   - **Apple Silicon Mac(macOS 14 이상)**에서는 `AchaLocal-<버전>-macOS-arm64.dmg`를 열고 `AchaLocal.app`을 응용 프로그램 폴더에 끌어놓는다. 앱을 실행하면 기본 브라우저에 아차 화면이 열린다. 처음 녹음할 때 브라우저에서 마이크 사용을 허용한다. macOS 설치본은 v0.2.1부터 빌드하며 임시 서명(ad hoc)을 사용한다. Apple 공증을 받지 않은 테스트본이므로, 출처를 확인한 팀 테스트본에서만 [Apple의 앱별 첫 실행 안내](https://support.apple.com/ko-kr/102445)를 따른다. 출처를 확인할 수 없으면 실행하지 않는다.
 2. 처음 열면 **설정 → 받아쓰기 모델**에서 `large-v3-turbo`(1.6GB)를 받는다. 처음 한 번만 인터넷을 쓴다.
    - 인터넷이 안 되는 PC 는 다른 PC 에서 받은 모델 폴더를 복사해 와서 「인터넷이 안 되는 PC 라면」에 경로를 적는다.
 3. Windows에서 NVIDIA 그래픽카드가 있으면 **설정 → GPU 가속 받기**(약 1.3GB · NVIDIA 공식 배포본)를 누른다. 받은 뒤 프로그램을 한 번 닫았다가 다시 연다. Mac은 CPU로 받아쓴다.
+
+Mac에서는 Dock 아이콘이 표시되지 않는다. 아차 브라우저 탭을 모두 닫고 대기 중이거나 진행 중인 받아쓰기가 없으면, 마지막 연결 뒤 약 2분 후 앱이 자동으로 종료된다.
 
 Windows에서는 시작 메뉴의 「아차(로컬) 지우기」로 삭제한다. Mac에서는 응용 프로그램 폴더의 `AchaLocal.app`을 휴지통으로 옮긴다. 사용자 자료는 Windows의 `%LOCALAPPDATA%\AchaLocal`, macOS의 `~/Library/Application Support/AchaLocal`에 남는다. Mac에서 이미 소스로 실행해 `~/.local/share/AchaLocal` 폴더에 자료가 있는 경우에는 기존 폴더를 계속 쓴다.
 
