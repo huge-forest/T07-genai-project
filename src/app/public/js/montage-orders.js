@@ -1,6 +1,7 @@
-import { html, render, esc, fmtSec, fmtWhen } from './ui.js';
+import { html, render, esc, fmtSec, fmtWhen, highlight } from './ui.js';
 import { orderList } from './montage-orders-template.js';
 import { changedTerm } from './transcript-correction.js';
+import { orderTranscriptMarks } from './montage-order-highlights.js';
 
 const labels = { draft: '검토 대기', confirmed: '주문 확정', shipped: '출고 완료', cancelled: '취소' };
 const fields = {
@@ -218,8 +219,9 @@ function cardPanel(call, canEdit, canShip, editing, workerOnline) {
   </div>`;
 }
 function transcriptPanel(call, canEdit) {
+  const marked = text => highlight(text, orderTranscriptMarks(text, call.card));
   if (!call.segments.length)
-    return html`<div class="workspace-empty">${call.transcript || '아직 받아쓴 내용이 없습니다.'}</div>`;
+    return html`<div class="workspace-empty">${call.transcript ? marked(call.transcript) : '아직 받아쓴 내용이 없습니다.'}</div>`;
   return html`<div class="transcript-panel">
     <p class="transcript-help">시간을 누르면 원음을 들을 수 있어요. 낱말 하나를 고치면 공유 지식에 제안할 수 있고, 승인된 용어는 다음 통화의 AI 정리에 쓰입니다.</p>
     ${call.segments.map(
@@ -234,7 +236,7 @@ function transcriptPanel(call, canEdit) {
           </button>
           <div class="line-copy">
             <small>${s.speaker || '전사'}</small>
-            <p>${s.text}</p>
+            <p>${marked(s.text)}</p>
           </div>
           ${canEdit ? html`<button class="wds-chip" data-edit-line="${i}">수정</button>` : ''}
         </div>`,

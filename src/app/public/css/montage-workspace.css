@@ -1290,3 +1290,14 @@ button:disabled {opacity:.5;cursor:default}
   .order-document,.transcript-panel {padding:16px}
   .canvas-inner>div:has(>.wds-card.card-pad) {grid-template-columns:1fr!important}
 }
+
+/* Highlight only order evidence inside the transcript; keep the original design tokens. */
+.transcript-panel mark.hl, .workspace-empty mark.hl {
+  color:var(--label-strong);
+  background:var(--status-cautionary-bg);
+  background:color-mix(in srgb, var(--atomic-orange-50) 29%, var(--atomic-common-100));
+  font-weight:650;
+  border-radius:3px;
+  padding-inline:2px;
+  box-decoration-break:clone;
+}
