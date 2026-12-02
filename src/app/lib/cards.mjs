@@ -1,3 +1,4 @@
+import { orderFieldReviewPrompt } from '../public/js/card-review-copy.js';
 import { adjacentQuantityCorrection, contradictoryQuantityEvidence } from './quantity-evidence.mjs';
 import { quotedPrice } from './quoted-price.mjs';
 // 주문 카드: AI 결과 검증(품번 · 차번호 · 거래처) · 근거 문장 → 시각 · 저장 · 고치기 · 상태 바꾸기 · 통화 제목.
@@ -310,7 +311,7 @@ export function buildCardFromAi(callRow, aiOut) {
   if (partAsVehicle) {
     rejectedGrounding = true;
     unsure.push({ id: newId('warn'), field: 'carModel', item: null, blocking: true,
-      reason: '부품명이 차종으로 들어가 차종을 비웠습니다 — 차량 정보를 확인해 주세요',
+      reason: orderFieldReviewPrompt('carModel'),
       value: values0.carModel, at: modelEv?.at ?? null, seg: modelEv?.seg ?? null });
     values0.carModel = null;
     delete evidence.carModel;
@@ -337,7 +338,7 @@ export function buildCardFromAi(callRow, aiOut) {
     }
     rejectedGrounding = true;
     unsure.push({ id: newId('warn'), field: key, item: null, blocking: true,
-      reason: '통화 원문에서 이 값의 근거를 찾지 못해 비웠습니다 — 확인해 주세요', value, at: null, seg: null });
+      reason: orderFieldReviewPrompt(key), value, at: null, seg: null });
     delete evidence[key];
     if (key === 'customer') customer = null;
     else if (key === 'plate') plate = null;

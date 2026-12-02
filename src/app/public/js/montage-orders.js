@@ -1,3 +1,4 @@
+import { orderReviewCopy } from './card-review-copy.js';
 import { html, render, esc, fmtSec, fmtWhen, highlight } from './ui.js';
 import { orderList } from './montage-orders-template.js';
 import { changedTerm } from './transcript-correction.js';
@@ -180,7 +181,7 @@ function cardPanel(call, canEdit, canShip, editing, workerOnline) {
     c.unsure.length
       ? html`<section>
           <h3>확인할 항목</h3>
-          ${c.unsure.map((w) => html`<div class="detail-row"><span>${w.reason || w.message || w.field || '확인이 필요합니다'}</span>${active ? html`<button class="wds-chip" data-review="${w.id}">확인했어요</button>` : ''}</div>`)}
+          ${c.unsure.map((w) => html`<div class="detail-row"><span>${orderReviewCopy(w)}</span>${active ? html`<button class="wds-chip" data-review="${w.id}">확인했어요</button>` : ''}</div>`)}
         </section>`
       : ''
   }
