@@ -33,7 +33,7 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
   const status = box.querySelector('[role=status]');
   const submit = box.querySelector('button');
   let mode = 'upload', file = null, recordedAt = null, recorder = null, busy = false;
-  let timer, captureToken = 0, stopPreview, configuration = 0;
+  let timer, liveClock, captureToken = 0, stopPreview, configuration = 0;
   const setup = document.createElement('div');
   setup.className = 'speech-pack-setup';
   setup.hidden = true;
@@ -45,13 +45,22 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
   preview.className = 'recording-transcript-preview';
   preview.hidden = true;
   preview.setAttribute('aria-label','녹음 중 실시간 전사');
-  preview.innerHTML = '<header><span class="rec-dot"></span><strong>녹음 중 · 실시간 전사</strong><button type="button" class="wds-btn wds-btn-outlined wds-btn-sm">녹음 종료</button></header><p role="status" data-live-state>한국어 전사를 준비하는 중…</p><div class="recording-transcript-text"><span data-live-final></span> <span data-live-interim></span></div>';
+  preview.innerHTML = `<header class="recording-transcript-head">
+    <div><span class="recording-live-kicker"><span class="rec-dot" aria-hidden="true"></span> 녹음 중 <time data-live-clock>00:00</time></span><strong>실시간 전사</strong></div>
+    <button type="button" class="wds-btn wds-btn-outlined wds-btn-sm">녹음 종료</button>
+  </header><div class="recording-transcript-text" tabindex="0" aria-label="받아쓴 내용">
+    <p data-live-empty>말하면 여기에 받아쓰기 시작해요.</p>
+    <span data-live-final></span><span data-live-interim></span>
+  </div><p role="status" data-live-state>한국어 전사를 준비하는 중…</p>`;
   document.body.append(preview);
   const previewState = preview.querySelector('[data-live-state]');
+  const clock = preview.querySelector('[data-live-clock]');
+  const placeholder = preview.querySelector('[data-live-empty]');
   const finalText = preview.querySelector('[data-live-final]');
   const interimText = preview.querySelector('[data-live-interim]');
   const stateLabels = {
-    listening:'이 기기에서 받아쓰는 중 · 최종 전사는 녹음 후 확인할 수 있어요.',
+    listening:'이 기기에서 받아쓰는 중 · 녹음 후 최종 전사가 정리돼요.',
+    behind:'실시간 전사가 잠시 밀리고 있어요. 녹음은 계속됩니다.',
     unavailable:'이 브라우저에서는 기기 내 실시간 전사를 사용할 수 없어요. 녹음은 계속되고, 끝난 뒤 받아씁니다.',
     downloadable:'한국어 전사 준비가 필요해요. 녹음은 계속되고, 끝난 뒤 받아씁니다.',
     downloading:'한국어 전사를 준비하고 있어요. 녹음은 계속됩니다.',
@@ -82,6 +91,7 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
     else setupText.textContent = '한국어 전사를 준비하지 못했어요. 녹음 후 전사는 그대로 사용할 수 있어요.';
   };
   function endPreview() {
+    clearInterval(liveClock);
     stopPreview?.();
     stopPreview = null;
     preview.hidden = true;
@@ -195,14 +205,24 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
       timer = setTimeout(() => { if (active.state === 'recording') active.stop(); }, maxSeconds * 1000);
       modal.classList.remove('open');
       preview.hidden = false;
+      placeholder.hidden = false;
+      const started = performance.now();
+      const tick = () => {
+        const seconds = Math.floor((performance.now() - started)/1000);
+        clock.textContent = [Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+      };
+      tick();
+      liveClock = setInterval(tick,250);
       previewState.textContent = '한국어 전사를 준비하는 중…';
       const events = {
         onState: state => { previewState.textContent = stateLabels[state] || stateLabels.unavailable; },
         onText:(final,interim) => {
-          finalText.textContent = final;
-          interimText.textContent = interim;
           const scroll = finalText.parentElement;
-          scroll.scrollTop = scroll.scrollHeight;
+          const atEnd = scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop < 32;
+          if(finalText.textContent!==final)finalText.textContent=final;
+          if(interimText.textContent!==interim)interimText.textContent=interim;
+          placeholder.hidden=Boolean(final||interim);
+          if(atEnd)scroll.scrollTop=scroll.scrollHeight;
         },
       };
       stopPreview = whisperEnabled

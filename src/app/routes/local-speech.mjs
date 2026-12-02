@@ -21,21 +21,49 @@ function settings(req) {
       !isAbsolute(python) || !isAbsolute(model) || !existsSync(python) || !existsSync(model)) return null;
   return {python,model};
 }
+let worker;
 function decode({python,model},pcm) {
-  return new Promise((resolve,reject)=>{
-    const child=spawn(python,[tool,model],{stdio:['pipe','pipe','ignore'],windowsHide:true,env:{PATH:process.env.PATH,HF_HUB_OFFLINE:'1',TRANSFORMERS_OFFLINE:'1',PYTHONDONTWRITEBYTECODE:'1'}});
-    let output='';
-    const timer=setTimeout(()=>child.kill('SIGKILL'),12000);
+  if(worker && (worker.python!==python || worker.model!==model)) worker.child.kill();
+  if(!worker || worker.python!==python || worker.model!==model) {
+    const child=spawn(python,['-u',tool,model],{stdio:['pipe','pipe','ignore'],windowsHide:true,
+      env:{PATH:process.env.PATH,HF_HUB_OFFLINE:'1',TRANSFORMERS_OFFLINE:'1',PYTHONDONTWRITEBYTECODE:'1'}});
+    const state={child,python,model,out:'',job:null,idle:null};
+    worker=state;
+    const fail=()=>{
+      clearTimeout(state.idle);
+      if(worker===state)worker=null;
+      if(state.job){clearTimeout(state.job.timer);state.job.reject(new Error('worker'));state.job=null;}
+      if(child.exitCode===null && !child.killed) child.kill();
+    };
+    child.once('error',fail);child.once('close',fail);child.stdin.on('error',fail);
     child.stdout.setEncoding('utf8');
-    child.stdout.on('data',part=>{output+=part;if(output.length>4096)child.kill('SIGKILL');});
-    child.stdin.on('error',()=>{});
-    child.once('error',()=>{clearTimeout(timer);reject(new Error('worker'));});
-    child.once('close',code=>{
-      clearTimeout(timer);
-      if(code!==0)return reject(new Error('decode'));
-      try{resolve(JSON.parse(output).text.slice(0,1000));}catch{reject(new Error('invalid'));}
+    child.stdout.on('data',part=>{
+      state.out+=part;
+      if(state.out.length>4096){fail();return;}
+      const end=state.out.indexOf('\n');
+      if(end<0)return;
+      try{
+        const {text}=JSON.parse(state.out.slice(0,end));
+        if(typeof text!=='string' || !state.job)throw new Error('invalid');
+        state.out=state.out.slice(end+1);
+        const {timer,resolve}=state.job;
+        clearTimeout(timer);state.job=null;
+        state.idle=setTimeout(()=>{if(worker===state)worker=null;child.kill();},60000);state.idle.unref();
+        resolve(text.slice(0,1000));
+      }catch{fail();}
     });
-    child.stdin.end(pcm);
+  }
+  const state=worker;
+  clearTimeout(state.idle);
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{
+      if(worker===state)worker=null;
+      state.job=null;
+      state.child.kill('SIGKILL');
+      reject(new Error('timeout'));
+    },12000);
+    state.job={timer,resolve,reject};
+    state.child.stdin.write(pcm.toString('base64')+'\n');
   });
 }
 export function register(r) {

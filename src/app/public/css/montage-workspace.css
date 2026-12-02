@@ -1303,16 +1303,21 @@ button:disabled {opacity:.5;cursor:default}
 }
 
 .recording-transcript-preview {
- position:fixed; top:16px; right:calc(min(24.5vw, 352px) + 16px);
- width:min(440px,calc(100vw - 32px)); z-index:26;
- padding:14px 16px; display:grid; gap:9px; background:var(--bg-normal);
- color:var(--label-normal); border:1px solid var(--line-normal); border-radius:14px;
- box-shadow:0 8px 24px var(--fill-strong);
+ position:fixed; bottom:20px; right:calc(min(24.5vw, 352px) + 16px);
+ width:min(570px,calc(100vw - 32px)); max-height:60dvh; z-index:26;
+ padding:16px 18px; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:12px;
+ background:var(--bg-normal); color:var(--label-normal); border:1px solid var(--line-normal);
+ border-radius:18px; box-shadow:0 12px 36px var(--fill-strong);
 }
-.recording-transcript-preview header { display:flex; gap:8px; align-items:center; }
-.recording-transcript-preview header button { margin-left:auto; flex:none; }
+.recording-transcript-head { display:flex; gap:12px; align-items:center; justify-content:space-between; }
+.recording-transcript-head strong { display:block; font-size:20px; margin-top:4px; }
+.recording-transcript-head button { flex:none; }
+.recording-live-kicker { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--label-neutral); }
+.recording-live-kicker time { font-variant-numeric:tabular-nums; }
 .recording-transcript-preview p,.speech-pack-setup p { margin:0; font-size:13px; color:var(--label-neutral); }
-.recording-transcript-text { max-height:104px; overflow:auto; font-size:16px; line-height:1.6; }
+.recording-transcript-text { min-height:min(116px, 22dvh); max-height:min(225px, 34dvh); overflow:auto; padding:12px; border-radius:12px; background:var(--fill-normal); font-size:17px; line-height:1.65; }
+.recording-transcript-text [data-live-final],.recording-transcript-text [data-live-interim] { display:block; white-space:pre-wrap; overflow-wrap:anywhere; }
 .recording-transcript-text [data-live-interim] { color:var(--label-alternative); }
+.recording-transcript-text [data-live-state] { word-break:keep-all; }
 .speech-pack-setup { display:flex; gap:10px; align-items:center; }
-@media(max-width:920px) { .recording-transcript-preview { top:60px; right:16px; } }
+@media(max-width:920px) { .recording-transcript-preview { right:16px; bottom:max(12px,env(safe-area-inset-bottom)); } }
