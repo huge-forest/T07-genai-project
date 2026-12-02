@@ -921,3 +921,11 @@ test('quoted broad delivery window cannot support a fabricated precise clock val
   assert.equal(draft.due,'내일 오전까지');
   assert.ok(!JSON.stringify(draft.ai_draft).includes('5점'));
 });
+
+test('a malformed clock in the transcription is not a delivery date', () => {
+  const text='네, 내일 5점까지만 됩니다.';
+  const draft=cards.buildCardFromAi({transcript:text,segments:[]},{
+    due:'내일 5점까지만 됩니다', evidence:{due:'내일 5점까지만 됩니다.'},
+  });
+  assert.equal(draft.due,null);
+});
