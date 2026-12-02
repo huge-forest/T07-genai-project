@@ -1,3 +1,5 @@
+import { koreanLocalSpeechStatus, installKoreanLocalSpeech, startLocalSpeechPreview } from './local-speech-preview.js';
+
 // 녹음과 파일 업로드를 같은 작업공간의 받아쓰기 대기열로 보낸다.
 export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
   const find = id => document.getElementById(id);
@@ -30,7 +32,57 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
   const status = box.querySelector('[role=status]');
   const submit = box.querySelector('button');
   let mode = 'upload', file = null, recordedAt = null, recorder = null, busy = false;
-  let timer, captureToken = 0;
+  let timer, captureToken = 0, stopPreview, configuration = 0;
+  const setup = document.createElement('div');
+  setup.className = 'speech-pack-setup';
+  setup.hidden = true;
+  setup.innerHTML = '<p class="typo-caption-1" data-speech-setup>녹음과 별도로, 기기에서 실시간 전사를 표시할 수 있어요.</p><button type="button" class="wds-btn wds-btn-outlined wds-btn-sm">한국어 전사 준비</button>';
+  box.before(setup);
+  const installButton = setup.querySelector('button');
+  const setupText = setup.querySelector('p');
+  const preview = document.createElement('section');
+  preview.className = 'recording-transcript-preview';
+  preview.hidden = true;
+  preview.setAttribute('aria-label','녹음 중 실시간 전사');
+  preview.innerHTML = '<header><span class="rec-dot"></span><strong>녹음 중 · 실시간 전사</strong><button type="button" class="wds-btn wds-btn-outlined wds-btn-sm">녹음 종료</button></header><p role="status" data-live-state>한국어 전사를 준비하는 중…</p><div class="recording-transcript-text"><span data-live-final></span> <span data-live-interim></span></div>';
+  document.body.append(preview);
+  const previewState = preview.querySelector('[data-live-state]');
+  const finalText = preview.querySelector('[data-live-final]');
+  const interimText = preview.querySelector('[data-live-interim]');
+  const stateLabels = {
+    listening:'이 기기에서 받아쓰는 중 · 최종 전사는 녹음 후 확인할 수 있어요.',
+    unavailable:'이 브라우저에서는 기기 내 실시간 전사를 사용할 수 없어요. 녹음은 계속되고, 끝난 뒤 받아씁니다.',
+    downloadable:'한국어 전사 준비가 필요해요. 녹음은 계속되고, 끝난 뒤 받아씁니다.',
+    downloading:'한국어 전사를 준비하고 있어요. 녹음은 계속됩니다.',
+    'no-speech':'아직 음성을 인식하지 못했어요. 녹음은 계속됩니다.',
+    ended:'실시간 전사가 끝났어요. 녹음은 계속됩니다.',
+  };
+  preview.querySelector('button').onclick = () => { if (recorder?.state==='recording') recorder.stop(); };
+  async function speechSetup() {
+    const serial = ++configuration;
+    setup.hidden = true;
+    const state = await koreanLocalSpeechStatus();
+    if (serial!==configuration || mode!=='record' || !modal.classList.contains('open')) return;
+    setup.hidden = state === 'unavailable';
+    installButton.hidden = state==='available' || state==='downloading';
+    setupText.textContent = state==='available' ? '기기 내 한국어 실시간 전사를 사용할 수 있어요.' :
+      state==='downloading' ? '한국어 전사를 준비하고 있어요.' :
+      '한국어를 한 번 준비하면 녹음 중 받아쓰기와 함께 사용할 수 있어요.';
+  }
+  installButton.onclick = async () => {
+    installButton.disabled = true;
+    setupText.textContent = '기기 내 한국어 전사를 준비하는 중…';
+    const ready = await installKoreanLocalSpeech();
+    installButton.disabled = false;
+    if (ready) void speechSetup();
+    else setupText.textContent = '한국어 전사를 준비하지 못했어요. 녹음 후 전사는 그대로 사용할 수 있어요.';
+  };
+  function endPreview() {
+    stopPreview?.();
+    stopPreview = null;
+    preview.hidden = true;
+    finalText.textContent = interimText.textContent = '';
+  }
   function update() {
     submit.textContent = mode === 'record' ? '마이크 녹음 시작' : '올리고 주문카드 만들기';
     submit.disabled = busy || !consent.checked || (mode === 'upload' && !file);
@@ -54,6 +106,7 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
     update();
     modal.classList.add('open');
     consent.focus();
+    if (mode==='record') void speechSetup(); else { ++configuration; setup.hidden=true; }
   }
   function choose(next) {
     if (!next || busy || mode !== 'upload') return;
@@ -116,6 +169,7 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
       active.onerror = () => { failed = true; };
       active.onstop = () => {
         clearTimeout(timer);
+        endPreview();
         stream.getTracks().forEach(track => track.stop());
         recorder = null;
         if (token !== captureToken) return;
@@ -136,6 +190,17 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
       recordedAt = new Date().toISOString();
       timer = setTimeout(() => { if (active.state === 'recording') active.stop(); }, maxSeconds * 1000);
       modal.classList.remove('open');
+      preview.hidden = false;
+      previewState.textContent = '한국어 전사를 준비하는 중…';
+      stopPreview = startLocalSpeechPreview(stream.getAudioTracks()[0],{
+        onState: state => { previewState.textContent = stateLabels[state] || stateLabels.unavailable; },
+        onText:(final,interim) => {
+          finalText.textContent = final;
+          interimText.textContent = interim;
+          const scroll = finalText.parentElement;
+          scroll.scrollTop = scroll.scrollHeight;
+        },
+      });
       notify('마이크 녹음을 시작했습니다.');
     } catch (err) {
       stream?.getTracks().forEach(track => track.stop());
@@ -157,6 +222,7 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
   submit.onclick = () => mode === 'record' ? capture() : send();
   window.addEventListener('pagehide', () => {
     ++captureToken;
+    endPreview();
     if (recorder?.state === 'recording') recorder.stop();
   });
   drop.querySelector('.typo-caption-1').textContent = 'mp3, m4a, wav, webm 등 · 최대 ' + maxBytes / 1048576 + 'MB';

@@ -1301,3 +1301,18 @@ button:disabled {opacity:.5;cursor:default}
   padding-inline:2px;
   box-decoration-break:clone;
 }
+
+.recording-transcript-preview {
+ position:fixed; top:16px; right:calc(min(24.5vw, 352px) + 16px);
+ width:min(440px,calc(100vw - 32px)); z-index:26;
+ padding:14px 16px; display:grid; gap:9px; background:var(--bg-normal);
+ color:var(--label-normal); border:1px solid var(--line-normal); border-radius:14px;
+ box-shadow:0 8px 24px var(--fill-strong);
+}
+.recording-transcript-preview header { display:flex; gap:8px; align-items:center; }
+.recording-transcript-preview header button { margin-left:auto; flex:none; }
+.recording-transcript-preview p,.speech-pack-setup p { margin:0; font-size:13px; color:var(--label-neutral); }
+.recording-transcript-text { max-height:104px; overflow:auto; font-size:16px; line-height:1.6; }
+.recording-transcript-text [data-live-interim] { color:var(--label-alternative); }
+.speech-pack-setup { display:flex; gap:10px; align-items:center; }
+@media(max-width:920px) { .recording-transcript-preview { top:60px; right:16px; } }
