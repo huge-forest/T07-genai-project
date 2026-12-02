@@ -232,7 +232,7 @@ async function main() {
   server.headersTimeout = 30_000;
   server.keepAliveTimeout = 5_000;
   server.listen(config.port, config.host, () => {
-    console.log(`[callnote] http://${config.host}:${config.port} · commit ${config.commit.slice(0, 7)} · data ${config.dataDir}`);
+    console.log(`[callnote] http://${config.host}:${server.address().port} · commit ${config.commit.slice(0, 7)} · data ${config.dataDir}`);
   });
   const stop = () => { server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); };
   process.on('SIGTERM', stop);

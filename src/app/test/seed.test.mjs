@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'cn-'));
 const { db, nowIso } = await import('../lib/db.mjs');
@@ -12,7 +13,7 @@ const { kstDay } = await import('../lib/security.mjs');
 const { callView, kstTime, dictionaryForAi, customerByPhone } = await import('../lib/repo.mjs');
 
 // 처음 시드(대표님 프로토타입 10건 + 지어낸 10건) 모양을 시험용 폴더로 고정해 둔다. 실제 데모 시드는 seed/calls-fx.json.
-const FIX = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'fixtures', 'seed-prototype');
+const FIX = fileURLToPath(new URL('./fixtures/seed-prototype', import.meta.url));
 const files = seed.loadSeedFiles(FIX);
 const mainCalls = JSON.parse(fs.readFileSync(path.join(FIX, 'calls.json'), 'utf8'));
 const n = (sql, ...a) => db().prepare(sql).get(...a).n;

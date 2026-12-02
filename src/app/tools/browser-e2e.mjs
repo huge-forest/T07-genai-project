@@ -72,7 +72,7 @@ try {
     let briefPosts = 0;
     const record = (request) => { if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/briefing') briefPosts++; };
     page.on('request', record);
-    await page.goto(demo.baseURL + '/#/');
+    await page.goto(demo.baseURL + '/workspace-tools.html#/');
     await page.getByRole('heading', { name: '지금 처리할 일', exact: true }).waitFor();
     await page.locator('#today-priority a').first().waitFor();
     await page.evaluate(() => document.fonts.ready);
@@ -91,7 +91,7 @@ try {
     page.off('request', record);
   });
   await step('call archive searches and preserves advanced filters', async () => {
-    await page.goto(demo.baseURL + '/#/calls');
+    await page.goto(demo.baseURL + '/workspace-tools.html#/calls');
     await page.locator('.cl-item').first().waitFor();
     await page.locator('#cl-q').fill('신흥모터스');
     await page.waitForFunction(() => document.querySelector('.cl-count')?.textContent.includes('신흥모터스'));
@@ -105,7 +105,7 @@ try {
     assert.equal(await page.locator('#cl-q').inputValue(), '신흥모터스');
   });
   await step('desktop call loads with three columns and evidence', async () => {
-    await page.goto(demo.baseURL + '/#/calls/fx-c51');
+    await page.goto(demo.baseURL + '/workspace-tools.html#/calls/fx-c51');
     await page.locator('[data-field="customer"]').waitFor();
     assert.equal(await page.locator('[data-field="customer"]').inputValue(), '신흥모터스');
     await page.locator('[data-ev="customer"] .cd-evbtn').click();
@@ -148,14 +148,14 @@ try {
   });
   await step('mobile 360px navigation and card remain usable', async () => {
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto(demo.baseURL + '/#/calls/fx-c51');
+    await page.goto(demo.baseURL + '/workspace-tools.html#/calls/fx-c51');
     await page.locator('[data-field="customer"]').waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'horizontal overflow at 360px');
     await screenshot('03-call-mobile-fake');
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
   await step('assistant uses saved fake calls and labels fixture responses', async () => {
-    await page.goto(demo.baseURL + '/#/assistant?call=fx-c51');
+    await page.goto(demo.baseURL + '/workspace-tools.html#/assistant?call=fx-c51');
     await page.locator('#as-question').fill('신흥모터스 주문에서 확인할 내용을 알려 주세요');
     await page.locator('[data-act="send"]:enabled').click();
     await page.locator('[data-act="stop"][hidden]').waitFor({ state: 'attached' });
@@ -163,7 +163,7 @@ try {
     await screenshot('04-assistant-fixture');
   });
   await step('knowledge proposal requires separate approval', async () => {
-    await page.goto(demo.baseURL + '/#/knowledge');
+    await page.goto(demo.baseURL + '/workspace-tools.html#/knowledge');
     await page.locator('#view [data-act="new"]').click();
     const dialog = page.locator('#view').getByRole('dialog');
     await dialog.locator('[name="term"]').fill('가짜 검증 부품');
@@ -179,7 +179,7 @@ try {
     await page.getByText('가짜 검증 부품', { exact: true }).first().waitFor();
   });
   await step('live fake sample can pause without claiming completion', async () => {
-    await page.goto(demo.baseURL + '/#/live');
+    await page.goto(demo.baseURL + '/workspace-tools.html#/live');
     await page.locator('[data-act="sample"]').click();
     await page.waitForFunction(() => document.querySelector('[data-ref="progress"]')?.value > 0);
     await page.locator('[data-act="pause"]').click();
@@ -190,7 +190,7 @@ try {
     await page.locator('[data-ref="goCall"]').waitFor();
   });
   await step('private signup, one-time verification, login and workspace isolation', async () => {
-    await page.goto(privateApp.baseURL + '/#/signup');
+    await page.goto(privateApp.baseURL + '/workspace-tools.html#/signup');
     await page.locator('[name="name"]').fill('가짜 담당자');
     await page.locator('[name="email"]').fill('fake-e2e@example.invalid');
     await page.locator('[name="password"]').fill('Fake-E2E-1234');
@@ -208,36 +208,36 @@ try {
     await json(context.request, 'post', privateApp.baseURL + '/api/auth/verify', { token, password: 'Fake-E2E-1234' });
     const repeat = await context.request.post(privateApp.baseURL + '/api/auth/verify', { data: { token, password: 'Fake-E2E-1234' } });
     assert.equal(repeat.status(), 400);
-    await page.goto(privateApp.baseURL + '/#/login');
+    await page.goto(privateApp.baseURL + '/workspace-tools.html#/login');
     await page.locator('[name="email"]').fill('fake-e2e@example.invalid');
     await page.locator('[name="password"]').fill('Fake-E2E-1234');
     await page.locator('.account-form button[type="submit"]').click();
-    await page.waitForURL('**/#/workspaces');
+    await page.waitForURL('**/workspace-tools.html#/workspaces');
     await page.locator('#workspace-create [name="name"]').fill('가짜 검증 작업공간');
     await page.locator('#workspace-create button[type="submit"]').click();
-    await page.waitForURL('**/#/calls');
+    await page.waitForURL('**/workspace-tools.html#/calls');
     await page.getByRole('heading', { name: '통화 기록', exact: true }).waitFor();
-    await page.goto(privateApp.baseURL + '/#/settings');
+    await page.goto(privateApp.baseURL + '/workspace-tools.html#/settings');
     await page.getByRole('heading', { name: '설정', exact: true }).waitFor();
     await screenshot('07-private-settings-fake');
     const isolated = await context.request.get(privateApp.baseURL + '/api/calls/fx-c51');
     assert.equal(isolated.status(), 404);
     const calls = await json(context.request, 'get', privateApp.baseURL + '/api/calls');
     assert.equal(calls.total, 0);
-    await page.goto(privateApp.baseURL + '/#/upload');
+    await page.goto(privateApp.baseURL + '/workspace-tools.html#/upload');
     await page.getByText('이 녹음의 수집·처리·공유 권한과 필요한 동의를 확인했습니다.').waitFor();
   });
   await step('stale tab cannot write or download after another tab switches workspace', async () => {
     const initial = await json(context.request, 'get', privateApp.baseURL + '/api/auth/me');
     const workspaceA = initial.access.workspace.id;
-    await page.goto(privateApp.baseURL + '/#/settings/workspace');
+    await page.goto(privateApp.baseURL + '/workspace-tools.html#/settings/workspace');
     await page.locator('[name="name"]').waitFor();
     const second = await context.newPage();
     second.on('pageerror', (error) => errors.push(error.message));
-    await second.goto(privateApp.baseURL + '/#/workspaces');
+    await second.goto(privateApp.baseURL + '/workspace-tools.html#/workspaces');
     await second.locator('#workspace-create [name="name"]').fill('가짜 다른 작업공간');
     await second.locator('#workspace-create button[type="submit"]').click();
-    await second.waitForURL('**/#/calls');
+    await second.waitForURL('**/workspace-tools.html#/calls');
     await page.locator('[name="name"]').fill('다른 공간에 저장되면 안 되는 가짜 변경');
     const response = page.waitForResponse((r) => r.url().endsWith('/api/settings/workspace') && r.request().method() === 'PATCH');
     await page.locator('.account-form button[type="submit"]').click();

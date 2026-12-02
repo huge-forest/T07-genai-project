@@ -171,6 +171,9 @@ async function callJson({ operation, input, maxTokens = 4000, ...request }) {
     } else {
       out = await anthropicJson({ ...request, maxTokens });
     }
+    // 이전 추출 응답에는 견적 원문 칸이 없었다. 누락은 금액 미확인으로 해석한다.
+    if (operation === 'extract' && out.data && typeof out.data === 'object' && !Array.isArray(out.data)
+        && !Object.hasOwn(out.data, 'quoted_price')) out.data = { ...out.data, quoted_price: '' };
     if (!matchesSchema(out.data, request.schema)) throw new AiError('bad_output');
     return out;
   });
@@ -204,6 +207,7 @@ export const CARD_SCHEMA = obj({
     quote: S, // 없으면 "" (API 는 null 가능 칸을 16개까지만 받는다)
   })),
   urgent: { type: 'boolean' },
+  quoted_price: S,
   due: NS,
   delivery: NS,
   ask_back: arr(S),
@@ -249,6 +253,7 @@ const CARD_SYSTEM = `너는 자동차 부품 대리점의 주문 전화를 받�
   - part_no: 통화에서 품번을 불러 준 경우에만 적는다. 한글로 읽은 숫자·영문을 바꾸고 "다시"는 "-" 로 적는다(오팔일공일 다시 디사에이이오 → 58101-D4A25). 품번을 스스로 지어내거나 기억에서 찾아 채우지 않는다. 불러 주지 않았으면 null.
   - quote: 이 부품을 주문한 말이 나온 대목을 받아쓴 글에서 그대로 베낀 짧은 대목. 찾지 못하면 빈 글자("").
 - urgent: 급하다는 뜻(급해요, 빨리, 퀵, 오늘 꼭, 차 올려놨다)이 있으면 true. 원하는 때만 말하고(점심 전에만, 오후에) 급하다는 말이 없으면 false — 때는 due 에만 적는다.
+- quoted_price: 고객에게 실제로 안내한 이 주문 전체의 견적이 확실한 경우 금액 표현만 받아쓰기에서 그대로 복사한다(예: "팔십오만 원", "128,000원"). 통화를 종합해 계산하지 않는다. 개별 단가만 있거나, 범위·여러 금액·할인·외상잔액 등으로 최종 견적이 불명확하거나 금액을 말하지 않았으면 빈 문자열.
 - due: 언제까지 달라고 했는지 짧게(예: 「오늘 11시 전」, 「내일 오전」). 그 까닭(손님이 차 찾으러 옴 등)은 note 에. 없으면 null.
 - delivery: 받는 방법을 말한 그대로(배송, 퀵, 오후 차, 직접 가지러 감 등). 없으면 null.
 - ask_back: 통화에서 한쪽이 물었는데 답이 정해지지 않고 끝난 것, 정비소가 "확인하고 다시 연락하겠다"고 한 것만 적는다(예: 운전석인지 조수석인지, LED 인지 일반인지). 통화 안에서 이미 답이 나온 것은 적지 않는다. 통화에서 아무도 묻지 않은 사양(트림·엔진·센서 유무 등)을 네가 궁금해서 보태지 않는다. 그런 것은 품번을 정하는 담당자가 판단한다. 없으면 빈 배열.

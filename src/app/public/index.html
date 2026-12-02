@@ -1,49 +1,187 @@
 <!doctype html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>아차 — 전화 주문 관리</title>
-<meta name="description" content="자동차 부품 주문 전화를 받아쓰고 주문 내용을 확인·확정하는 업무 도구입니다.">
-<meta name="theme-color" content="#0066ff">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/assets/ahcha-logo-original.jpeg" type="image/jpeg">
-<link rel="apple-touch-icon" href="/assets/ahcha-logo-original.jpeg">
-<link rel="preload" href="/fonts/PretendardJPVariable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/app.css">
-<link rel="stylesheet" href="/css/connectivity.css">
-<script type="module" src="/js/app.js"></script>
-</head>
-<body>
-<a class="skip-link" href="#view">본문으로 건너뛰기</a>
-<header class="topbar">
-  <a class="brand" href="#/" aria-label="아차 첫 화면"><img class="brand-logo" src="/assets/ahcha-logo-original.jpeg" width="36" height="36" alt="" decoding="async"><span class="brand-name">아차</span></a>
-  <div id="headerWorkspace"></div>
-  <div class="topbar-path"><span class="topbar-product">전화 주문 관리</span><span class="topbar-separator" aria-hidden="true">/</span><strong id="topbarPath"></strong></div>
-  <div class="topbar-right">
-    <div class="header-command-slot" id="headerCommands">
-    <a class="btn btn-sm header-upload" href="#/upload">녹음 올리기</a>
-    <a class="btn btn-primary btn-sm header-live" href="#/live">받아쓰기</a>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>아차 — 전화 주문 관리</title><meta name="theme-color" content="#0066ff"><link rel="icon" href="/favicon.ico"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/css/montage-workspace.css"><script type="module" src="/js/montage-workspace.js"></script></head><body><a class="workspace-skip" href="#view">본문으로 건너뛰기</a>
+  <audio id="realAudio" preload="metadata"></audio>
+
+  <header class="mobile-header"><button id="mobileNav" aria-expanded="false">메뉴</button><strong>아차</strong><button id="mobileAgent" aria-expanded="false">AI 에이전트</button></header><div class="app-3pane">
+    <!-- =======================================================================
+         PANE 1: FIXED LEFT LNB (Wanted Montage Pure White Sidebar)
+         ======================================================================= -->
+    <aside class="lnb">
+      <div class="lnb-brand" id="brandHome">
+        <div class="brand-mark">A</div>
+        <span class="brand-title">아차</span>
+      </div>
+
+      <div class="lnb-primary-actions">
+        <button class="wds-btn wds-btn-primary wds-btn-full" id="recordBtn" type="button">
+          <span class="rec-dot"></span>
+          <span id="recordBtnLabel">새 통화 녹음</span>
+        </button>
+        <button class="wds-btn wds-btn-outlined wds-btn-sm wds-btn-full" id="openUploadBtn" type="button">
+          녹음 파일 업로드
+        </button>
+      </div>
+
+      <nav class="lnb-nav" aria-label="주 메뉴">
+        <div class="lnb-section-label">워크스페이스</div>
+
+        <button class="lnb-item active" data-route="home" type="button">
+          <span class="lnb-item-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            홈
+          </span>
+          <span class="lnb-count tnum" id="lnbTaskCount">–</span>
+        </button>
+
+        <button class="lnb-item" data-route="orders" type="button">
+          <span class="lnb-item-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            통화 · 주문
+          </span>
+          <span class="lnb-count tnum" id="lnbPendingOrders">–</span>
+        </button>
+
+        <button class="lnb-item" data-route="calendar" type="button">
+          <span class="lnb-item-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+            일정
+          </span>
+        </button>
+
+        <button class="lnb-item" data-route="vehicles" type="button">
+          <span class="lnb-item-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+            차량 · 고객
+          </span>
+        </button>
+
+        <button class="lnb-item" data-route="knowledge" type="button">
+          <span class="lnb-item-left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            공유 지식
+          </span>
+          <span class="lnb-count tnum" id="lnbGlossaryCount">–</span>
+        </button>
+      </nav>
+
+      <div class="lnb-footer">
+        <div class="workspace-tools"><a href="/workspace-tools.html#/settings">설정</a><a href="/workspace-tools.html#/shipping">출고 목록</a><a href="/workspace-tools.html#/help">도움말</a></div><div class="server-pill">
+          <span><span class="server-dot"></span>전사 서버</span>
+          <span style="font-weight:600; color:var(--label-neutral);">확인 중</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- =======================================================================
+         PANE 2: SINGLE SPACIOUS CENTER CANVAS (#F7F7F8)
+         ======================================================================= -->
+    <main class="center-canvas" id="view" tabindex="-1"><div id="centerCanvas" aria-live="polite"><p class="typo-label-2">작업공간을 불러오는 중…</p></div></main>
+
+    <!-- =======================================================================
+         PANE 3: FIXED RIGHT AI AGENT (Always Available, Wanted Montage Pure White)
+         ======================================================================= -->
+    <aside class="agent-pane">
+      <div class="agent-header">
+        <div class="agent-title-group">
+          <span class="agent-dot"></span>
+          <span class="typo-label-1" style="font-size:15px;">AI 에이전트</span>
+        </div>
+        <span class="wds-badge wds-badge-neutral" id="agentContext">@오늘의 홈</span>
+      </div>
+
+      <div class="chat-stream" id="chatStream" aria-live="polite"></div>
+
+      <div class="agent-footer">
+        <div style="display:flex; flex-wrap:wrap; gap:6px;" id="agentQuickChips"></div>
+        <form class="composer" id="agentForm">
+          <textarea id="agentInput" aria-label="AI 에이전트에게 질문" rows="1" placeholder="통화 내용, 할일 정리, 문자 초안을 요청하세요"></textarea>
+          <button class="send-btn" type="submit" aria-label="전송">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+          </button>
+        </form>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Upload Recording Dialog -->
+  <div class="modal-backdrop" id="uploadModal">
+    <div class="wds-dialog" role="dialog" aria-modal="true">
+      <div class="dialog-head">
+        <span class="typo-headline-1">통화 녹음 업로드</span>
+        <button class="wds-btn wds-btn-ghost wds-btn-sm" data-close-modal="uploadModal" type="button">닫기</button>
+      </div>
+      <div class="dialog-body">
+        <label class="dropzone" for="audioFileInput">
+          <div style="margin-bottom:8px; color:var(--primary-normal);">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+          </div>
+          <div class="typo-label-1">녹음 파일을 끌어다 놓거나 선택하세요</div>
+          <div class="typo-caption-1" style="color:var(--label-alternative); margin-top:4px;">
+            mp3, m4a, wav 지원 · 자동 축적된 공유 지식이 전사에 즉시 반영됩니다
+          </div>
+          <input type="file" id="audioFileInput" accept="audio/*" style="display:none" />
+        </label>
+      </div>
     </div>
-    <a class="worker-pill" id="workerPill" href="#/upload" title="받아쓰기 처리 상태"><span class="dot" aria-hidden="true"></span><span class="worker-text">연결 확인 중</span></a>
-    <button class="btn btn-ghost btn-sm" id="bigTextBtn" type="button" aria-pressed="false">글씨 크게</button>
   </div>
-</header>
-<div class="layout">
-  <nav class="sidenav" id="sideNav" aria-label="메뉴"></nav>
-  <div class="main-column">
-    <div id="workspaceNoticeSlot"></div>
-    <main id="view" class="view" tabindex="-1"><div class="page"><p class="loading" role="status">불러오는 중…</p></div></main>
+
+  <!-- Publish Glossary Pack Dialog (Granular Term Selection + PII Lock) -->
+  <div class="modal-backdrop" id="publishModal">
+    <div class="wds-dialog" role="dialog" aria-modal="true">
+      <div class="dialog-head">
+        <span class="typo-headline-1">공유 지식 마켓에 올리기</span>
+        <button class="wds-btn wds-btn-ghost wds-btn-sm" data-close-modal="publishModal" type="button">닫기</button>
+      </div>
+      <div class="dialog-body">
+        <div style="display:grid; grid-template-columns: 1.4fr 1fr; gap:10px;">
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <label class="typo-label-2">용어팩 이름</label>
+            <input type="text" id="publishPackTitle" placeholder="용어팩 이름" style="height:38px; padding:0 12px; border-radius:10px; border:1px solid var(--line-neutral); font-size:13.5px; outline:none;" />
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <label class="typo-label-2">업종 카테고리</label>
+            <select id="publishPackCategory" class="status-select" style="height:38px; width:100%;">
+              <option value="자동차">자동차</option>
+              <option value="병원·치과">병원·치과</option>
+              <option value="인테리어·시공">인테리어·시공</option>
+              <option value="부동산">부동산</option>
+              <option value="물류·유통">물류·유통</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <label class="typo-label-2">한 줄 설명</label>
+          <input type="text" id="publishPackDesc" placeholder="용어팩 소개" style="height:38px; padding:0 12px; border-radius:10px; border:1px solid var(--line-neutral); font-size:13.5px; outline:none;" />
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <span class="typo-label-2">올릴 용어 선택 <strong id="publishSelectedCount" class="tnum" style="color:var(--primary-normal);">0개</strong></span>
+            <div style="display:flex; gap:6px;">
+              <button class="wds-btn wds-btn-ghost wds-btn-sm" style="height:26px; font-size:12px;" id="selectAllPublishBtn" type="button">전체 선택</button>
+              <button class="wds-btn wds-btn-ghost wds-btn-sm" style="height:26px; font-size:12px;" id="clearAllPublishBtn" type="button">선택 해제</button>
+            </div>
+          </div>
+          <div class="publish-term-list" id="publishTermList"></div>
+          <div class="typo-caption-1" style="color:var(--label-alternative);">
+            * 전화번호·차량번호·거래처 단가 등 개인정보 항목은 자동으로 잠금 처리되어 게시할 수 없습니다.
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:4px;">
+          <button class="wds-btn wds-btn-outlined wds-btn-sm" data-close-modal="publishModal" type="button">취소</button>
+          <button class="wds-btn wds-btn-primary wds-btn-sm" id="confirmPublishBtn" type="button">선택한 용어 마켓에 게시</button>
+        </div>
+      </div>
+    </div>
   </div>
-</div>
-<nav class="tabbar" id="tabBar" aria-label="아래 메뉴"></nav>
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
-<dialog id="confirmDialog" class="confirm-dialog">
-  <form method="dialog">
-    <p id="confirmText"></p>
-    <div class="dialog-actions"><button class="btn btn-ghost" value="no" type="submit">아니오</button><button class="btn btn-primary" value="yes" type="submit">예</button></div>
-  </form>
-</dialog>
-<noscript><div class="page"><p>이 사이트는 자바스크립트가 켜져 있어야 동작합니다.</p></div></noscript>
-</body>
-</html>
+
+  <!-- Wanted 54px Snackbar -->
+  <div class="wds-snackbar" id="snackbar" role="status">
+    <span id="snackbarText">완료되었습니다</span>
+    <button class="snackbar-action" id="snackbarUndo" type="button" style="display:none">되돌리기</button>
+  </div>
+
+
+</body></html>

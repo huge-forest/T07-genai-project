@@ -87,13 +87,26 @@ function assistantContext(callId) {
   };
 }
 
-function callbackDraft(id) {
+function callbackDraft(id, kind = 'callback') {
   const row = needCall(id);
   const card = cardView(getCardRow(id));
   const customer = card?.customer || row.customer;
   const item = card?.items?.find((entry) => entry?.part);
   const order = [card?.carModel, item?.side, item?.part].filter(Boolean).join(' ');
   const salutation = customer ? `안녕하세요, ${customer} 담당자님.` : '안녕하세요, 담당자님.';
+  if (kind === 'quote' || kind === 'shipping') {
+    if (!card) throw new HttpError(409, 'card_pending', '주문카드가 만들어진 뒤 문안을 작성할 수 있어요.');
+    if (kind === 'shipping' && card.status !== 'shipped')
+      throw new HttpError(409, 'not_shipped', '출고 완료된 주문에서 출고 안내를 작성할 수 있어요.');
+    const items = card.items.map(entry => [entry.side, entry.part || entry.partNo].filter(Boolean).join(' '))
+      .filter(Boolean).join(', ');
+    const text = [salutation, '', kind === 'shipping' ? '요청하신 주문이 출고되었습니다.' : '문의하신 견적을 안내드립니다.',
+      items && `품목: ${items}`, card.carModel && `차종: ${card.carModel}`,
+      kind === 'quote' && (card.quoteAmount == null ? '견적 금액은 확인 후 안내드리겠습니다.' : `견적 금액: ${card.quoteAmount.toLocaleString('ko-KR')}원`),
+      card.due && `요청 일정: ${card.due}`, card.delivery && `배송 요청: ${card.delivery}`,
+      '', '감사합니다.'].filter(line => typeof line === 'string').join('\n');
+    return { call: { ...callSummary(row), customer }, text };
+  }
   const opening = order ? `${order} 건으로 확인차 연락드립니다.` : '지난 통화 내용을 다시 확인하려고 연락드립니다.';
   const followups = [...new Set((card?.askBack ?? []).filter((line) => typeof line === 'string' && line.trim()))].slice(0, 4);
   if (!followups.length && item) {
@@ -185,7 +198,7 @@ export function register(router) {
     const threads = db().prepare('SELECT id, title, updated_at AS updatedAt FROM assistant_threads WHERE user_id = ? ORDER BY updated_at DESC').all(actor);
     return { ...assistantContext(ctx.query.callId), threads };
   });
-  router.get('/api/assistant/callback', ({ query }) => callbackDraft(query.callId));
+  router.get('/api/assistant/callback', ({ query }) => callbackDraft(query.callId, query.kind));
   router.get('/api/assistant/threads/:id', (ctx) => ({ thread: threadView(getThread(owner(ctx), ctx.params.id)) }));
   router.delete('/api/assistant/threads/:id', (ctx) => {
     const actor = owner(ctx);

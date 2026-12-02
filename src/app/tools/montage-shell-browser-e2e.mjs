@@ -23,7 +23,7 @@ try {
   p.on('response', (response) => {
     if (new URL(response.url()).pathname.startsWith('/montage/') && !response.ok()) diagnostics.push(`HTTP ${response.status()} ${response.url()}`);
   });
-  await p.goto(new URL('/#/calls?q=test', base).href);
+  await p.goto(new URL('/workspace-tools.html#/calls?q=test', base).href);
   try {
     await p.locator('#tabBar.ahcha-montage-shell [data-component="bottom-navigation"]').waitFor({ timeout: 8000 });
   } catch (e) {
@@ -39,7 +39,7 @@ try {
   await p.screenshot({ path: artifacts + '/mobile-fake.png' });
   await p.setViewportSize({ width: 1440, height: 900 });
   await p.locator('#sideNav a[href="#/knowledge?tab=customer"]').click();
-  await p.waitForURL('**/#/knowledge?tab=customer');
+  await p.waitForURL('**/workspace-tools.html#/knowledge?tab=customer');
   // Updating the hash precedes the route's asynchronous navigation render.
   await p.locator('#sideNav a[href="#/knowledge?tab=customer"][aria-current="page"]').waitFor({ timeout: 8000 });
   assert.equal(await p.locator('#sideNav a[aria-current=page]').getAttribute('href'), '#/knowledge?tab=customer');
@@ -50,7 +50,7 @@ try {
   // A second page starts with the mobile context viewport, not the first page’s viewport.
   await fallback.setViewportSize({ width: 1440, height: 900 });
   await fallback.route('**/montage/shell.js', (r) => r.abort());
-  await fallback.goto(new URL('/#/calls?q=test', base).href);
+  await fallback.goto(new URL('/workspace-tools.html#/calls?q=test', base).href);
   await fallback.locator('#sideNav .nav-link[aria-current=page]').waitFor();
   assert.equal(await fallback.locator('#sideNav .nav-link[aria-current=page]').getAttribute('href'), '#/calls');
   assert.equal(await fallback.locator('#sideNav.ahcha-montage-shell').count(), 0);

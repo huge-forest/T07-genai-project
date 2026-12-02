@@ -3,13 +3,15 @@ import { statSync, realpathSync, createReadStream, rmSync, existsSync } from 'no
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { dataDir, db, tx, parseJson } from '../lib/db.mjs';
-import { HttpError, cleanText } from '../lib/http.mjs';
-import { requireAdmin, kstDay } from '../lib/security.mjs';
+import { HttpError, cleanText, readJson } from '../lib/http.mjs';
+import { requireAdmin, kstDay, limit } from '../lib/security.mjs';
 import { CALL_TYPES, callView, getCallRow, maskPhone, isShipTarget } from '../lib/repo.mjs';
 import { enqueue } from '../lib/jobs.mjs';
 import { registerDueSort } from '../lib/due-sort.mjs';
 import { purgeCallReferences } from '../lib/call-retention.mjs';
 import { recordAudit, requestAccess, requireRole } from '../lib/auth.mjs';
+import { duplicateKnowledge, proposeKnowledge } from '../lib/knowledge.mjs';
+import { changedTerm } from '../public/js/transcript-correction.js';
 
 // ── 함께 쓰는 도구(insights.mjs 도 쓴다) ─────────────────────────────
 
@@ -409,7 +411,75 @@ export function retryTranscription(id) {
   });
 }
 
+export function correctTranscript(id, { index, text, expectedText, proposeTerm = false }) {
+  const { user } = requireRole('admin', 'reception');
+  if (!Number.isSafeInteger(index) || index < 0 || typeof expectedText !== 'string'
+      || typeof text !== 'string' || !text.trim() || text.trim().length > 1000
+      || cleanText(text, 1000) !== text.trim()) {
+    throw new HttpError(400, 'bad_segment', '수정할 문장과 1,000자 이내의 내용을 입력해 주세요.');
+  }
+  return tx((d) => {
+    const row = getCallRow(id);
+    if (!row) throw new HttpError(404, 'not_found', '통화를 찾지 못했습니다.');
+    const segments = parseJson(row.segments, []);
+    const segment = Array.isArray(segments) ? segments[index] : null;
+    if (!segment || segment.text !== expectedText || !expectedText) {
+      throw new HttpError(409, 'segment_changed', '받아쓴 문장이 바뀌었습니다. 새로고침한 뒤 확인해 주세요.');
+    }
+    const replacement = text.trim();
+    if (replacement === expectedText) return { index, segment };
+    if (['queued', 'transcribing', 'extracting'].includes(row.status)) {
+      throw new HttpError(409, 'call_processing', '통화 처리가 끝난 뒤 수정해 주세요.');
+    }
+
+    // 전체 글과 문장 배열을 별도로 저장한다. 앞뒤로 대조해 같은 문장이 반복되어도 위치를 확인한다.
+    if (segments.some(s => typeof s?.text !== 'string' || !s.text)) {
+      throw new HttpError(409, 'segment_alignment', '전체 받아쓰기에서 이 문장의 위치를 확인할 수 없습니다.');
+    }
+    const transcript = row.transcript || segments.map((s) => s.text).join(' ');
+    let start = 0;
+    for (let i = 0; i <= index; i++) {
+      start = transcript.indexOf(segments[i].text, start);
+      if (start < 0 || i === index) break;
+      start += segments[i].text.length;
+    }
+    let end = transcript.length;
+    for (let i = segments.length - 1; i >= index; i--) {
+      const part = segments[i].text;
+      if (end < part.length) { end = -1; break; }
+      end = transcript.lastIndexOf(part, end - part.length);
+      if (end < 0) break;
+    }
+    if (start < 0 || start !== end) {
+      throw new HttpError(409, 'segment_alignment', '전체 받아쓰기에서 이 문장의 위치를 확인할 수 없습니다.');
+    }
+    const corrected = transcript.slice(0, start) + replacement + transcript.slice(start + expectedText.length);
+    segment.text = replacement;
+    d.prepare('UPDATE calls SET transcript = ?, segments = ? WHERE id = ?').run(corrected, JSON.stringify(segments), id);
+    recordAudit({ entity: 'call', entityId: id, action: 'correct_transcript',
+      before: { index, text: expectedText }, after: { index, text: replacement } });
+    const term = proposeTerm === true && changedTerm(expectedText, replacement);
+    if (term) {
+      const content = { kind: '오인식', ...term, sourceCallId: id, sourceSegIndex: index };
+      const existing = duplicateKnowledge(d, content);
+      if (existing) return { index, segment, knowledgeStatus: 'exists' };
+      try {
+        proposeKnowledge(d, content, user.id, { legacy: true });
+        return { index, segment, knowledgeStatus: 'pending' };
+      } catch (error) {
+        if (error.code !== 'too_many') throw error;
+        return { index, segment, knowledgeStatus: 'full' };
+      }
+    }
+    return { index, segment };
+  });
+}
+
 export function register(router) {
+  router.patch('/api/calls/:id/transcript', async ({ params, req, ip }) => {
+    limit('write', ip);
+    return correctTranscript(params.id, await readJson(req));
+  });
   router.post('/api/calls/:id/retry-transcription', ({ params }) => retryTranscription(params.id));
   router.get('/api/calls', ({ query }) => listCalls(query));
 

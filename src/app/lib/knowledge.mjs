@@ -271,3 +271,24 @@ export function detachKnowledgeCallSources(d, callIds) {
   d.prepare(`UPDATE knowledge_revisions SET snapshot = json_set(snapshot, '$.sourceCallId', NULL, '$.sourceSegIndex', NULL, '$.evidenceNote', NULL)
     WHERE json_extract(snapshot, '$.sourceCallId') IN (SELECT value FROM json_each(?))`).run(ids);
 }
+
+// Model-proposed aliases stay pending until a workspace administrator reviews them.
+export function collectCardTerms(d, call, values) {
+  const squash = text => String(text ?? '').replace(/\s/g,'').toLowerCase();
+  const parts = [values.car_model, ...(values.items || []).map(item => item.part)].filter(Boolean).map(squash);
+  for (const {heard,fixed} of values.fixes || []) {
+    if (!parts.includes(squash(fixed)) || !heard || !fixed || heard.length > 40 || fixed.length > 60) continue;
+    if (/[\d*+@]{3,}|\d[\s()-]*\d[\s()-]*\d[\s()-]*\d/.test(heard + ' ' + fixed)) continue;
+    const body = { kind:'오인식', term:heard, standard:fixed, sourceCallId:call.id };
+    if (duplicateKnowledge(d, body)) continue;
+    const index = parseJson(call.segments, []).findIndex(segment => squash(segment.text).includes(squash(heard)));
+    if (index >= 0) body.sourceSegIndex = index;
+    try {
+      const {id} = proposeKnowledge(d,body,'AI',{legacy:true});
+      d.prepare("UPDATE glossary SET source = '통화 자동 축적' WHERE id = ?").run(id);
+    } catch (e) {
+      if (e instanceof HttpError && e.code === 'too_many') break;
+      throw e;
+    }
+  }
+}

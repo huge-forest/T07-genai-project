@@ -62,7 +62,7 @@ test('Ollama 선택은 카드 · 브리핑 · 묻기에 같은 스키마를 사�
 
   assert.deepEqual(ai.aiStatus(), { aiEnabled: true, aiProvider: 'ollama', model: MODEL });
   ai.takeAiDaily();
-  assert.deepEqual(await ai.extractCard({ transcript: TRANSCRIPT }), { ...CARD, _model: MODEL });
+  assert.deepEqual(await ai.extractCard({ transcript: TRANSCRIPT }), { ...CARD, quoted_price: '', _model: MODEL });
   assert.deepEqual(await ai.writeBriefing({ day: '2026-11-17', stats: {}, cards: [] }), { ...BRIEFING, model: MODEL });
   assert.deepEqual(await ai.answerQuestion({ question: '앞범퍼 몇 개 주문했어요?', contexts: [{ ref: 'c1', text: TRANSCRIPT }] }),
     { ...ANSWER, model: MODEL });

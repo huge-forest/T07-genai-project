@@ -45,7 +45,7 @@ try {
   const p=await context.newPage();p.setDefaultTimeout(6000);p.on('pageerror',e=>errors.push(e.message));
   const start=async (id, mobile=false)=>{
     release=null;
-    await p.goto(origin+'/'+callHref(id));
+    await p.goto(origin+'/workspace-tools.html'+callHref(id));
     const open=p.locator(mobile ? '[data-jump="summary"]:visible' : '[data-document="summary"]:visible').first();
     await open.click();
     const cta=p.locator('[data-act="trans-order-draft"]');
@@ -66,7 +66,7 @@ try {
   const todayHref=await p.getByRole('link',{name:'오늘 할 일 보기'}).getAttribute('href');
   await p.getByRole('button',{name:'주문 초안 열기'}).click();
   assert.equal(await p.evaluate(()=>document.activeElement.id),'cd-card');
-  await p.goto(origin+'/'+todayHref);
+  await p.goto(origin+'/workspace-tools.html'+todayHref);
   const action=p.locator('.today-queue a').filter({hasText:'예시 정비소'});
   await action.first().waitFor();
   const ap=await fetch(origin+'/api/dashboard').then(r=>r.json());
@@ -91,7 +91,7 @@ try {
   await p.setViewportSize({width:1440,height:950});
   const auto=withWorkspace(demoAccess(),()=>onTranscript('fixture-auto',{text:segments[0].text,segments}));
   try {
-    await p.goto(origin+'/'+callHref('fixture-auto'));
+    await p.goto(origin+'/workspace-tools.html'+callHref('fixture-auto'));
     await p.getByText('AI가 이 대화에서 초안을 만들고 있습니다. 추가로 누를 버튼은 없어요.').waitFor();
     assert.equal(await p.locator('[data-act="trans-order-draft"], [data-act="reextract"]').count(),0);
   } finally { release?.(); }

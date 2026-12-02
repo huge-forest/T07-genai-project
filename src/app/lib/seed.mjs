@@ -428,7 +428,7 @@ export async function seedDemo({ reset = false, dir = SEED_DIR, now = new Date()
   const inserted = tx((d) => {
     if (reset) {
       purgeCallReferences(d, d.prepare('SELECT id FROM calls').all().map((row) => row.id));
-      for (const t of ['jobs', 'cards', 'calls', 'briefings', 'recommendations', 'glossary']) d.exec(`DELETE FROM ${t}`);
+      for (const t of ['operation_tasks', 'installed_packs', 'knowledge_packs', 'jobs', 'cards', 'calls', 'briefings', 'recommendations', 'glossary']) d.exec(`DELETE FROM ${t}`);
     }
     if (d.prepare('SELECT COUNT(*) AS n FROM glossary').get().n === 0) {
       insertGlossary(d, data.glossary, data.customers);

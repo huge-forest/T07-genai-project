@@ -8,7 +8,7 @@ browser=await chromium.launch({headless:true});const page=await browser.newPage(
 const metrics=[];
 for(const width of [1440,390]){
  await page.goto('about:blank');
- await page.setViewportSize({width,height:900});await page.goto(base+'/#/calls');await page.locator('.cl-item').first().waitFor();await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(300);await page.evaluate(()=>scrollTo(0,0));
+ await page.setViewportSize({width,height:900});await page.goto(base+'/workspace-tools.html#/calls');await page.locator('.cl-item').first().waitFor();await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(300);await page.evaluate(()=>scrollTo(0,0));
  const rows=await page.locator('.cl-item').evaluateAll(es=>es.slice(0,5).map(e=>{const r=e.getBoundingClientRect();return {height:r.height,top:r.top,bottom:r.bottom};}));
  const target=await page.locator('.cl-cust').first().boundingBox();assert.ok(target.width>=44&&target.height>=44,'customer target >=44px');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);metrics.push({width,rows,fullyVisible:rows.filter(r=>r.bottom<=900-64).length,customerTarget:target});
  await page.screenshot({path:out+'/calls-'+width+'.png'});
@@ -21,8 +21,8 @@ for(const width of [1440,390]){
  else await page.getByRole('button',{name:'스크립트',exact:true}).press('Enter');
  await summary.click();
  if(!(await page.locator('.cd-summary-view').innerText()).includes(fullSummary))throw new Error('full summary unavailable');
- await page.goto(base+'/#/calls');await page.locator('.cl-item').first().waitFor();await page.locator('.cl-cust').first().focus();await page.keyboard.press('Enter');await page.locator('.customer-page').waitFor();
- await page.goto(base+'/#/calls');await page.locator('.cl-item').first().waitFor();
+ await page.goto(base+'/workspace-tools.html#/calls');await page.locator('.cl-item').first().waitFor();await page.locator('.cl-cust').first().focus();await page.keyboard.press('Enter');await page.locator('.customer-page').waitFor();
+ await page.goto(base+'/workspace-tools.html#/calls');await page.locator('.cl-item').first().waitFor();
  await page.locator('.cl-title').first().evaluate(e=>e.textContent='가짜 아주 긴 거래처 이름을 확인하는 테스트 지점');
  await page.locator('#bigTextBtn').click();if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw new Error('large text overflow');
  await page.locator('#bigTextBtn').click();

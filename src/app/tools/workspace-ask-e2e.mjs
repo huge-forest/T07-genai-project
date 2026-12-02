@@ -35,7 +35,7 @@ try {
   const rail=p.locator('#workspaceAskRail');
   const question=rail.locator('#as-question');
   const nav=route=>p.evaluate(r=>location.hash=r,route);
-  await p.goto(origin+'/#/');
+  await p.goto(origin+'/workspace-tools.html#/');
   await rail.waitFor();
   await p.getByRole('heading',{name:'오늘 브리핑',exact:true}).waitFor();
   assert.equal(requests.length,0);

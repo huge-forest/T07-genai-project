@@ -1,4 +1,5 @@
 import { adjacentQuantityCorrection, contradictoryQuantityEvidence } from './quantity-evidence.mjs';
+import { quotedPrice } from './quoted-price.mjs';
 // 주문 카드: AI 결과 검증(품번 · 차번호 · 거래처) · 근거 문장 → 시각 · 저장 · 고치기 · 상태 바꾸기 · 통화 제목.
 import { db, newId, nowIso, parseJson, tx } from './db.mjs';
 import { HttpError, cleanText } from './http.mjs';
@@ -396,6 +397,8 @@ export function buildCardFromAi(callRow, aiOut) {
     callType: CALL_TYPES.includes(ai.call_type) ? ai.call_type : '주문',
     carModel: values0.carModel, items, due: values0.due, delivery: values0.delivery,
   });
+  const amount = quotedPrice(transcript, ai.quoted_price);
+  if (amount !== null) evidence.quoteAmount = evidenceOf(ai.quoted_price, segs, prepared) || { quote: ai.quoted_price };
   const values = {
     domain_version: domain.id,
     call_type: CALL_TYPES.includes(ai.call_type) ? ai.call_type : '주문',
@@ -406,6 +409,7 @@ export function buildCardFromAi(callRow, aiOut) {
     plate,
     items,
     urgent: values0.urgent,
+    quote_amount: amount,
     due: values0.due,
     delivery: values0.delivery,
     ask_back: askBack,
@@ -451,6 +455,7 @@ function draftOf(v) {
     plate: v.plate ?? null,
     items: (v.items || []).map((i) => ({ part: i.part, side: i.side ?? null, qty: i.qty ?? null, partNo: i.partNo ?? null, quote: i.quote ?? null, at: i.at ?? null })),
     urgent: Boolean(v.urgent),
+    quoteAmount: v.quote_amount ?? null,
     due: v.due ?? null,
     delivery: v.delivery ?? null,
     askBack: v.ask_back || [],
@@ -477,6 +482,7 @@ function rowFromValues(v) {
     plate: v.plate ?? null,
     items: JSON.stringify(v.items || []),
     urgent: v.urgent ? 1 : 0,
+    quote_amount: v.quote_amount ?? null,
     due: v.due ?? null,
     delivery: v.delivery ?? null,
     ask_back: JSON.stringify(v.ask_back || []),
@@ -510,8 +516,8 @@ export function saveCard(callId, values, { keepStatus = false } = {}) {
   db().prepare(`
     INSERT INTO cards(call_id, status, call_type, customer, contact, car_model, model_year, plate, items, urgent, due, delivery,
       ask_back, unsure, fixes, evidence, highlights, note, customer_by_phone, ai_draft, ai_model, ai_error, edits,
-      created_at, updated_at, confirmed_at, shipped_at, domain_version, field_reviews)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?)
+      created_at, updated_at, confirmed_at, shipped_at, domain_version, field_reviews, quote_amount)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,?)
     ON CONFLICT(call_id) DO UPDATE SET
       status = excluded.status, call_type = excluded.call_type, customer = excluded.customer, contact = excluded.contact,
       car_model = excluded.car_model, model_year = excluded.model_year, plate = excluded.plate,
@@ -520,11 +526,11 @@ export function saveCard(callId, values, { keepStatus = false } = {}) {
       highlights = excluded.highlights, note = excluded.note, customer_by_phone = excluded.customer_by_phone,
       ai_draft = excluded.ai_draft, ai_model = excluded.ai_model, ai_error = excluded.ai_error, edits = 0,
       updated_at = excluded.updated_at, confirmed_at = excluded.confirmed_at, shipped_at = excluded.shipped_at,
-      field_reviews = excluded.field_reviews, revision = cards.revision + 1
+      field_reviews = excluded.field_reviews, quote_amount = excluded.quote_amount, revision = cards.revision + 1
   `).run(
     callId, status, r.call_type, r.customer, r.contact, r.car_model, r.model_year, r.plate, r.items, r.urgent, r.due, r.delivery,
     r.ask_back, r.unsure, r.fixes, r.evidence, r.highlights, r.note, r.customer_by_phone, r.ai_draft, r.ai_model, r.ai_error,
-    now, now, confirmedAt, shippedAt, r.domain_version, r.field_reviews,
+    now, now, confirmedAt, shippedAt, r.domain_version, r.field_reviews, r.quote_amount,
   );
   refreshCallTitle(callId);
   return cardView(getCardRow(callId));
@@ -628,6 +634,12 @@ export function updateCardFields(callId, patch) {
       const v = key === 'plate' ? normPlate(text) : text;
       sets[col] = v;
       if (v !== row[col]) delete reviews[key];
+    }
+    if ('quoteAmount' in p) {
+      if (p.quoteAmount !== null && (!Number.isSafeInteger(p.quoteAmount) || p.quoteAmount < 0)) {
+        throw new HttpError(400, 'bad_quote_amount', '견적 금액은 0원 이상의 정수로 입력해 주세요.');
+      }
+      sets.quote_amount = p.quoteAmount;
     }
     if ('callType' in p) {
       if (!CALL_TYPES.includes(p.callType)) throw new HttpError(400, 'bad_call_type', `통화 종류는 ${CALL_TYPES.join(' · ')} 중 하나로 골라 주세요.`);

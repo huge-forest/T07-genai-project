@@ -1,3 +1,4 @@
+import { collectCardTerms } from './knowledge.mjs';
 // 받아쓴 글 → 카드 추출 → 저장. 일꾼 결과(onTranscript) · 다시 정리(reextract) · 실시간 저장(processLive) 공통.
 import { db, newId, nowIso, parseJson, tx, workspaceContext, defaultWorkspaceId } from './db.mjs';
 import { HttpError, cleanText } from './http.mjs';
@@ -59,8 +60,11 @@ async function extractAndSave(callId, { countDaily = true, keepStatus = false } 
   }
   try {
     if (!getCallRow(callId)) return null; // 그사이 지워짐
-    saveCard(callId, values, { keepStatus });
-    setStatus(callId, 'ready');
+    tx(d => {
+      saveCard(callId, values, { keepStatus });
+      collectCardTerms(d, call, values);
+      setStatus(callId, 'ready');
+    });
   } catch (e) {
     console.error(`[pipeline] 카드 저장 실패 ${callId}:`, e?.message || e);
     try { setStatus(callId, 'failed', '주문 카드를 저장하지 못했습니다'); } catch { /* 무시 */ }
@@ -139,9 +143,10 @@ async function runReextract(callId, { beforeAi } = {}) {
       const cols = {
         callType: 'call_type', customer: 'customer', contact: 'contact', carModel: 'car_model',
         modelYear: 'model_year', plate: 'plate', items: 'items', urgent: 'urgent', due: 'due',
-        delivery: 'delivery', askBack: 'ask_back', note: 'note',
+        delivery: 'delivery', askBack: 'ask_back', note: 'note', quoteAmount: 'quote_amount',
       };
       const preserved = new Set([...prev.edited, ...Object.keys(prev.fieldReviews).map((key) => key.startsWith('item:') ? 'items' : key)]);
+      if (!prev.aiDraft && prev.quoteAmount != null) preserved.add('quoteAmount');
       for (const field of preserved) {
         if (cols[field]) values[cols[field]] = prev[field];
         if (prev.evidence[field]) values.evidence[field] = prev.evidence[field];
@@ -153,6 +158,7 @@ async function runReextract(callId, { beforeAi } = {}) {
       values.field_reviews = prev.fieldReviews;
     }
     const after = saveCard(callId, values);
+    collectCardTerms(db(), fresh, values);
     setStatus(callId, 'ready');
     recordAudit({ entity: 'card', entityId: callId, action: 'reextract', before: prev, after });
     return after;

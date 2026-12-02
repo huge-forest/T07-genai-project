@@ -19,7 +19,7 @@ try{
  await context.route('**/*',r=>{if(new URL(r.request().url()).hostname==='127.0.0.1')return r.continue();blocked.push(r.request().url());return r.abort();});
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  for(const [size,width,height] of [['desktop',1440,1000],['mobile',390,844]]){
-  await page.setViewportSize({width,height});await page.goto(base+'/#/calls/fx-c51');await page.locator('.cd-actions').waitFor();
+  await page.setViewportSize({width,height});await page.goto(base+'/workspace-tools.html#/calls/fx-c51');await page.locator('.cd-actions').waitFor();
   const q=page.locator('#cd-trans-query');
   if(size==='mobile')await page.locator('[data-jump="trans"]').click();
   else {

@@ -50,7 +50,7 @@ export function makeTitle({ customer, items, recordedAt, durationSec, source }) 
 
 export { CALL_TYPES, isShipTarget } from '../public/js/domain.js';
 
-const CARD_FIELDS = ['callType', 'customer', 'contact', 'carModel', 'modelYear', 'plate', 'items', 'urgent', 'due', 'delivery', 'askBack', 'note'];
+const CARD_FIELDS = ['callType', 'customer', 'contact', 'carModel', 'modelYear', 'plate', 'items', 'urgent', 'quoteAmount', 'due', 'delivery', 'askBack', 'note'];
 
 /** 카드 행 → API 모양 */
 export function cardView(row) {
@@ -71,6 +71,7 @@ export function cardView(row) {
     urgent: Boolean(row.urgent),
     due: row.due ?? null,
     delivery: row.delivery ?? null,
+    quoteAmount: row.quote_amount ?? null,
     askBack: parseJson(row.ask_back, []),
     unsure: parseJson(row.unsure, []).map((warning, index) => warning && ({ ...warning, id: warningId(warning, index) })).filter((warning) => warning && !warning.reviewedAt),
     fixes: parseJson(row.fixes, []),

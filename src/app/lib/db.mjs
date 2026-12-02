@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS cards(
   items TEXT NOT NULL DEFAULT '[]',     -- JSON [{part, qty, part_no, quote, at}]
   urgent INTEGER NOT NULL DEFAULT 0,
   due TEXT,
+  quote_amount INTEGER,                 -- 원문에서 확인하거나 사람이 입력한 원화 견적
   delivery TEXT,                        -- 배송/퀵/직접 수령 등
   ask_back TEXT NOT NULL DEFAULT '[]',  -- JSON [string]
   unsure TEXT NOT NULL DEFAULT '[]',    -- JSON [{field, reason, at}]
@@ -111,6 +112,15 @@ CREATE TABLE IF NOT EXISTS glossary(
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS glossary_kind ON glossary(kind, status);
+
+CREATE TABLE IF NOT EXISTS operation_tasks(
+  id TEXT PRIMARY KEY, title TEXT NOT NULL, call_id TEXT REFERENCES calls(id) ON DELETE CASCADE,
+  done INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS knowledge_packs(
+  id TEXT PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL, entries TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS installed_packs(id TEXT PRIMARY KEY);
 
 CREATE TABLE IF NOT EXISTS briefings(
   day TEXT PRIMARY KEY,                 -- YYYY-MM-DD (KST)
@@ -237,6 +247,7 @@ export function openDb(file) {
 // 칸을 새로 만들면 SCHEMA 와 여기 둘 다에 적는다.
 const COLUMNS = [
   ['cards', 'delivery', 'TEXT'],
+  ['cards', 'quote_amount', 'INTEGER'],
   ['cards', 'evidence', "TEXT NOT NULL DEFAULT '{}'"],
   ['cards', 'customer_by_phone', 'INTEGER NOT NULL DEFAULT 0'],
   ['cards', 'call_type', "TEXT NOT NULL DEFAULT '주문'"],

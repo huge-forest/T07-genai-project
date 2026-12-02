@@ -14,7 +14,7 @@ function item(part, qty, quote, { side = null, partNo = null } = {}) {
 function card(fields) {
   return {
     call_type: '주문', customer: null, contact: null, car_model: null, model_year: null, plate: null,
-    items: [], urgent: false, due: null, delivery: null, ask_back: [], unsure: [], fixes: [], note: null,
+    items: [], urgent: false, quoted_price: '', due: null, delivery: null, ask_back: [], unsure: [], fixes: [], note: null,
     highlights: [], summary: '',
     ...fields,
     evidence: {
