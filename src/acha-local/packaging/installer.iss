@@ -4,7 +4,7 @@
 ; 지울 때 녹음 · 단어장 · 받아쓴 글(%LOCALAPPDATA%\AchaLocal)은 남긴다(사용자 자료).
 
 #define AppName "아차(로컬)"
-#define AppVer "0.2.0"
+#define AppVer "0.2.1"
 #define AppExe "AchaLocal.exe"
 
 [Setup]

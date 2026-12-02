@@ -12,5 +12,5 @@ from .glossary import Glossary, Entry
 from .hints import plan_hints, HintPlan
 from .correct import Corrector, Fix, apply
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 __all__ = ["Glossary", "Entry", "plan_hints", "HintPlan", "Corrector", "Fix", "apply", "__version__"]

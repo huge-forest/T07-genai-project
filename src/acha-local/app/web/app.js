@@ -149,7 +149,9 @@ $('#recBtn').addEventListener('click', async () => {
       stream.getTracks().forEach((t) => t.stop());
       clearInterval(recTimer);
       const stamp = new Date().toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(/\s/g, ' ');
-      addPicked([{ blob: new Blob(recChunks, { type: 'audio/webm' }), name: `녹음 ${stamp}.webm` }]);
+      const type = (recChunks[0]?.type || rec.mimeType || 'audio/webm').split(';')[0];
+      const ext = { mp4: 'm4a', ogg: 'ogg', webm: 'webm' }[type.split('/').pop()] || 'bin';
+      addPicked([{ blob: new Blob(recChunks, { type }), name: `녹음 ${stamp}.${ext}` }]);
       $('#recBtn').classList.remove('on'); $('#recLabel').textContent = '지금 녹음하기'; $('#recTime').textContent = '';
       rec = null;
     };
@@ -650,6 +652,7 @@ function renderSettings() {
   const e = st.engine;
   $('#deviceInfo').textContent = e.state === 'ready' ? (e.message.includes('GPU') ? '그래픽카드로 돌고 있어요.' : 'CPU 로 돌고 있어요.') : '';
   const g = st.gpu || {};
+  $('#deviceSel option[value="auto"]').textContent = g.cpuOnly ? '자동(CPU 사용)' : '자동(그래픽카드가 되면 씀)';
   const onGpu = e.state === 'ready' && e.message.includes('GPU');
   let gh = '';
   if (g.state === 'running') {

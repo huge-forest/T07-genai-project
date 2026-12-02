@@ -1,6 +1,6 @@
 """프로그램 시작점: 서버를 켜고 창을 띄운다.
 
-창은 Windows 에 늘 깔려 있는 Edge 를 「앱 모드」(주소창 없는 창)로 연다. Edge 가 없으면 기본 브라우저로 연다.
+Windows 에서는 Edge 「앱 모드」(주소창 없는 창)를 먼저 쓰고, macOS 에서는 기본 브라우저로 연다.
 창을 닫으면(또는 2분 동안 화면이 응답하지 않고 하는 일이 없으면) 프로그램도 끝난다.
 """
 from __future__ import annotations
@@ -41,6 +41,9 @@ def find_edge() -> str | None:
 
 
 def open_window(url: str) -> subprocess.Popen | None:
+    if sys.platform == "darwin":
+        subprocess.run(["/usr/bin/open", url], check=True)
+        return None
     edge = find_edge()
     if edge:
         profile = app_dir() / "window"
@@ -85,7 +88,7 @@ def main() -> None:
     logging.info("시작: %s", url.split("?")[0])
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     if no_window:
-        if sys.stdout is not None:  # 창 없는 설치본(exe)에는 표준 출력이 없다
+        if sys.stdout is not None:  # 창 모드 설치본에는 표준 출력이 없을 수 있다
             print(url, flush=True)
         try:
             while True:
@@ -93,8 +96,8 @@ def main() -> None:
         except KeyboardInterrupt:
             return
 
-    proc = open_window(url)
     try:
+        proc = open_window(url)
         while True:
             time.sleep(2)
             busy = any(j["state"] in ("queued", "running") for j in app.jobs.values())

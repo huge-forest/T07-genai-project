@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
 import tempfile
 import urllib.request
 import zipfile
@@ -31,6 +32,8 @@ def cuda_dir() -> Path:
 
 def has_nvidia() -> bool:
     """NVIDIA 드라이버가 깔려 있나(nvidia-smi 가 도나)."""
+    if sys.platform != "win32":
+        return False
     try:
         out = subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True, timeout=5,
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -40,6 +43,8 @@ def has_nvidia() -> bool:
 
 
 def installed() -> bool:
+    if sys.platform != "win32":
+        return False
     d = cuda_dir()
     return (d / "cublas64_12.dll").is_file() and (d / "cudnn64_9.dll").is_file()
 

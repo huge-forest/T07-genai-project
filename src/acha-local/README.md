@@ -2,7 +2,7 @@
 
 # 아차(로컬) — 단어장을 끼워 PC 안에서 받아쓰는 프로그램
 
-녹음(회의 · 수업 · 전화)을 **인터넷 없이 내 PC 안에서** 받아쓰고, **내 단어장**(고유명사 · 전문 용어 · 현장말)을 끼워 그 낱말을 바르게 적는 Windows 프로그램이다.
+녹음(회의 · 수업 · 전화)을 **인터넷 없이 내 컴퓨터 안에서** 받아쓰고, **내 단어장**(고유명사 · 전문 용어 · 현장말)을 끼워 그 낱말을 바르게 적는 데스크톱 프로그램이다.
 
 자동차 부품 대리점 전화 주문을 받아쓰는 서비스 「아차」([`src/app`](../app))의 받아쓰기 원리를, 어떤 녹음 · 어떤 단어장에도 쓸 수 있게 떼어 낸 것이다. 아차는 이 원리를 실제 업무에 적용한 사례다.
 
@@ -10,17 +10,20 @@
 - 단어장의 낱말을 **30초마다** 엔진에 알려 주고, 받아쓴 뒤 단어장으로 **한 번 더 고친다**.
 - 틀린 말을 고르고 바른 말을 적으면 단어장이 **배운다** — 다음 녹음부터 바로 고쳐진다.
 - 같은 녹음을 다섯 가지 방법으로 받아써서 **단어장 효과를 숫자로** 볼 수 있다. 한 줄씩 한 가지만 바꿔서, 어느 단계가 얼마나 도왔는지 따로 보인다.
-- 녹음 · 단어장 · 받아쓴 글은 이 PC(`%LOCALAPPDATA%\AchaLocal`)에만 남는다.
+- 녹음 · 단어장 · 받아쓴 글은 컴퓨터의 사용자 데이터 폴더에 저장한다.
 
 ## 설치
 
-1. [Releases](https://github.com/iiankeum/T07-genai-project/releases/tag/acha-local-v0.2.0) 에서 `AchaLocal-Setup-0.2.0.exe`(68MB)를 받아 실행한다. v0.1.0 을 쓰던 PC 는 그대로 덮어 깔면 된다(단어장 · 기록은 그대로). Windows 10 · 11 64비트, 관리자 권한은 필요 없다.
-   - 코드 서명을 하지 않아 「Windows의 PC 보호」 창이 뜰 수 있다 → **추가 정보 → 실행**.
+1. [Releases](https://github.com/iiankeum/T07-genai-project/releases)에서 운영체제에 맞는 파일을 받아 설치한다.
+   - **Windows 10·11 x64**에서는 `AchaLocal-Setup-<버전>.exe`를 실행한다. 기존 설치 위에 덮어 깔면 사용자 자료를 이어 쓸 수 있다. 관리자 권한은 필요 없다. 코드 서명이 없어 「Windows의 PC 보호」 창이 뜰 수 있다. 팀 저장소에서 받은 신뢰할 수 있는 테스트 설치본인 경우에만 **추가 정보 → 실행**을 선택한다.
+   - **Apple Silicon Mac**에서는 `AchaLocal-<버전>-macOS-arm64.dmg`를 열고 `AchaLocal.app`을 응용 프로그램 폴더에 끌어놓는다. 앱을 실행하면 기본 브라우저에 아차 화면이 열린다. 처음 녹음할 때 브라우저에서 마이크 사용을 허용한다. macOS 설치본은 v0.2.1부터 빌드하며 임시 서명(ad hoc)을 사용한다. Apple 공증을 받지 않은 테스트본이므로, 출처를 확인한 팀 테스트본에서만 [Apple의 앱별 첫 실행 안내](https://support.apple.com/ko-kr/102445)를 따른다. 출처를 확인할 수 없으면 실행하지 않는다. 앱이 선언하는 최소 버전은 macOS 14.0이며, 이 브랜치의 자동 설치·전사 검사는 macOS 26에서 실행한다. macOS 14·15의 설치와 실행은 아직 검증하지 않았다.
 2. 처음 열면 **설정 → 받아쓰기 모델**에서 `large-v3-turbo`(1.6GB)를 받는다. 처음 한 번만 인터넷을 쓴다.
    - 인터넷이 안 되는 PC 는 다른 PC 에서 받은 모델 폴더를 복사해 와서 「인터넷이 안 되는 PC 라면」에 경로를 적는다.
-3. NVIDIA 그래픽카드가 있으면 **설정 → GPU 가속 받기**(약 1.3GB · NVIDIA 공식 배포본)를 누른다. 받아쓰기가 20배쯤 빨라진다(아래 「속도」). 받은 뒤 프로그램을 한 번 닫았다가 다시 연다.
+3. Windows에서 NVIDIA 그래픽카드가 있으면 **설정 → GPU 가속 받기**(약 1.3GB · NVIDIA 공식 배포본)를 누른다. 받은 뒤 프로그램을 한 번 닫았다가 다시 연다. Mac은 CPU로 받아쓴다.
 
-지울 때는 시작 메뉴의 「아차(로컬) 지우기」. 내 자료(`%LOCALAPPDATA%\AchaLocal`)는 남으니 필요 없으면 직접 지운다.
+Mac에서는 Dock 아이콘이 표시되지 않는다. 아차 브라우저 탭을 모두 닫고 대기 중이거나 진행 중인 받아쓰기가 없으면, 마지막 연결 뒤 약 2분 후 앱이 자동으로 종료된다.
+
+Windows에서는 시작 메뉴의 「아차(로컬) 지우기」로 삭제한다. Mac에서는 응용 프로그램 폴더의 `AchaLocal.app`을 휴지통으로 옮긴다. 사용자 자료는 Windows의 `%LOCALAPPDATA%\AchaLocal`, macOS의 `~/Library/Application Support/AchaLocal`에 남는다. Mac에서 이미 소스로 실행해 `~/.local/share/AchaLocal` 폴더에 자료가 있는 경우에는 기존 폴더를 계속 쓴다.
 
 ## 쓰는 법
 
@@ -149,13 +152,13 @@ for s in segments:
 | `samples/` | 효과 재기용 **가짜** 녹음 2개와 정답 글(`tools/make_samples.py` 로 합성) |
 | `tests/` | 원리 검사(엔진 없이 1초 안에 끝남) |
 | `tools/` | `eval.py`(명령줄 효과 재기) · `check_glossary.py`(단어장 점검) · `word_times_speed.py`(낱말 시각 속도 견주기) · `make_samples.py`(가짜 녹음 만들기) |
-| `packaging/` | 설치 파일 만들기(PyInstaller · Inno Setup) |
+| `packaging/` | 설치 파일 만들기(PyInstaller · Windows Inno Setup · macOS hdiutil) |
 
 ## 개발 · 빌드
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt          # 개발용 GPU 까지: requirements-dev.txt
+.venv\Scripts\python -m pip install -r requirements-build.txt    # Windows 개발용 GPU까지: requirements-dev.txt
 .venv\Scripts\python -m unittest discover -s tests                 # 검사
 .venv\Scripts\python app\main.py                                   # 프로그램 열기(Edge 앱 창)
 .venv\Scripts\python tools\eval.py samples\가짜-부품주문-전화 glossary_stt\examples\자동차부품-가짜예시.csv
@@ -164,6 +167,16 @@ powershell -ExecutionPolicy Bypass -File packaging\build.ps1       # 설치 파�
 ```
 
 설치 파일 만들기에는 [Inno Setup 6](https://jrsoftware.org/isinfo.php)이 필요하다(`winget install JRSoftware.InnoSetup`).
+
+Apple Silicon Mac에서는 `src/acha-local`에서 ARM64 Python 3.12로 빌드한다.
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-build.txt
+bash packaging/build-macos.sh
+```
+
+앱은 `build/dist/AchaLocal.app`, 설치 이미지는 `build/installer/`에 생긴다. PR에서는 두 운영체제의 설치 파일을 빌드하고 설치한 앱으로 실제 전사와 오프라인 재시작을 검사한다. 팀원 확인 후 `main` 커밋에 `acha-local-v<버전>` 태그를 붙이면 두 설치본에서 실제 전사와 오프라인 재시작을 검사한 뒤 EXE, DMG와 SHA-256 파일을 릴리스 초안에 올린다.
 
 ## 개인정보 · 인터넷
 
@@ -175,7 +188,7 @@ powershell -ExecutionPolicy Bypass -File packaging\build.ps1       # 설치 파�
 
 - 실제 녹음으로 효과를 재지 않았다(위 숫자는 가짜 녹음 2개).
 - 말하는 대로 바로 글이 나오는 실시간 받아쓰기, 말한 사람 나누기는 없다. 녹음을 마친 뒤 받아쓴다.
-- Windows 만. 코드 서명이 없다.
+- Windows 설치 프로그램은 코드 서명이 없다. macOS 앱은 Apple Developer ID 서명과 공증이 없다.
 - 「소리 비슷」 고치기는 2~3글자 낱말에서 틀린 제안을 낼 수 있다(그래서 짧은 낱말은 자동으로 고치지 않고 제안만 한다).
 
 라이선스: [MIT](LICENSE) · 함께 들어 있는 오픈소스: [THIRD-PARTY.md](THIRD-PARTY.md)
