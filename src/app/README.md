@@ -9,10 +9,22 @@ Node.js 24 · ES 모듈 · SQLite로 실행한다. 운영 서버는 별도 빌�
 ```sh
 cd src/app
 npm ci
-npm run start:offline
+npm run start:demo
 ```
 
-[http://127.0.0.1:5600](http://127.0.0.1:5600)에서 가짜 샘플을 사용한다. `start:offline`은 fixture를 선택하고 유료 AI 호출을 끈다. 이름의 offline은 테스트 모드를 뜻하며 실제 로컬 모델 추론이 아니다. 실제 로컬 모델은 Ollama를 별도로 설치하고 `AI_PROVIDER=ollama`로 Node를 직접 실행한다. Docker는 필수가 아니다. [Mac 앱 안내](../../docs/mac-app.md)는 앱 빌드·음성 모델·언어 모델 준비와 검증 범위를 나눈다. 직접 설정해서 실행하려면 `.env.example`을 `.env`에 복사하고 `node --env-file=.env server.mjs`를 실행한다. `.env` 파일은 Git에서 제외한다.
+macOS와 Windows에서 [http://127.0.0.1:5600](http://127.0.0.1:5600)으로 접속한다. `start:demo`는 가짜 샘플과 임시 SQLite를 사용하며, `Ctrl+C`로 종료하면 임시 데이터를 정리한다. 포트가 사용 중이면 `npm run start:demo -- --port 0` 후 터미널에 표시된 주소로 접속한다. 기존 개발용 `start:offline`은 환경 설정을 유지하면서 AI 공급자를 fixture로 지정한다.
+
+PowerShell에서 `npm.ps1` 실행이 차단되면 `npm.cmd`로 같은 명령을 실행한다.
+
+Montage 시안과 같은 포트로 실행하려면 `npm run start:montage`를 사용한다. 5174에서 정적 시안을 띄워 둔 경우 해당 미리보기 터미널에서 `Ctrl+C`로 종료한 뒤 실행한다. [통화 · 주문 화면](http://127.0.0.1:5174/orders.html)에서 바로 시작할 수 있다.
+
+## macOS와 Windows에서 비공개 작업공간 실행
+
+1. `src/app`에 `.env`가 없으면 `.env.example`을 복사해 만든다. `DEMO_MODE=0`과 `HOST=127.0.0.1` 설정으로 내 컴퓨터에서 비공개 작업공간을 연다.
+2. 두 OS에서 `npm run start:local`을 실행한다. 기본 주소는 `http://127.0.0.1:5600`이다. 데이터는 기본적으로 `.data`에 저장된다. 가입 인증 링크는 `AUTH_MAIL_MODE=outbox`일 때 데이터 폴더에 저장된다.
+3. 실제 AI 정리가 필요하면 Ollama에서 `qwen3:4b`를 준비하고 `AI_PROVIDER=ollama`를 선택한다. 전사는 FFmpeg와 Whisper 일꾼이 필요하다. 같은 작업공간을 연결하는 순서는 [녹음 파일 받아쓰기](../../docs/self-hosting.md#3-녹음-파일-받아쓰기)를 따른다. macOS에서는 Whisper를 CPU로 실행하고, Windows에서는 CPU 또는 NVIDIA GPU를 선택할 수 있다.
+
+macOS의 앱 셸을 사용하려면 [Mac 앱 안내](../../docs/mac-app.md)를 따른다.
 
 ## Montage 화면 수정
 
