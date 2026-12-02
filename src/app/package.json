@@ -10,6 +10,9 @@
   },
   "scripts": {
     "start": "node server.mjs",
+    "start:demo": "node tools/start-demo.mjs",
+    "start:montage": "node tools/start-demo.mjs --port 5174",
+    "start:local": "node --env-file=.env server.mjs",
     "start:offline": "node --import ./tools/fixture-mode.mjs server.mjs",
     "test": "node --import ./tools/no-paid-ai.mjs --test",
     "test:offline": "node --test test/ai-offline.test.mjs",
