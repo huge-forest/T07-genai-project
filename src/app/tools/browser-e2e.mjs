@@ -215,8 +215,8 @@ try {
     await page.waitForURL('**/workspace-tools.html#/workspaces');
     await page.locator('#workspace-create [name="name"]').fill('가짜 검증 작업공간');
     await page.locator('#workspace-create button[type="submit"]').click();
-    await page.waitForURL('**/workspace-tools.html#/calls');
-    await page.getByRole('heading', { name: '통화 기록', exact: true }).waitFor();
+    await page.waitForURL(privateApp.baseURL + '/#/calls');
+    await page.getByRole('heading', { name: '통화 · 주문', exact: true }).waitFor();
     await page.goto(privateApp.baseURL + '/workspace-tools.html#/settings');
     await page.getByRole('heading', { name: '설정', exact: true }).waitFor();
     await screenshot('07-private-settings-fake');
@@ -237,7 +237,8 @@ try {
     await second.goto(privateApp.baseURL + '/workspace-tools.html#/workspaces');
     await second.locator('#workspace-create [name="name"]').fill('가짜 다른 작업공간');
     await second.locator('#workspace-create button[type="submit"]').click();
-    await second.waitForURL('**/workspace-tools.html#/calls');
+    await second.waitForURL(privateApp.baseURL + '/#/calls');
+    await second.getByRole('heading', { name: '통화 · 주문', exact: true }).waitFor();
     await page.locator('[name="name"]').fill('다른 공간에 저장되면 안 되는 가짜 변경');
     const response = page.waitForResponse((r) => r.url().endsWith('/api/settings/workspace') && r.request().method() === 'PATCH');
     await page.locator('.account-form button[type="submit"]').click();
