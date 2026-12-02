@@ -1,4 +1,5 @@
 import { koreanLocalSpeechStatus, installKoreanLocalSpeech, startLocalSpeechPreview } from './local-speech-preview.js';
+import { startLocalWhisperPreview } from './local-whisper-preview.js';
 
 // 녹음과 파일 업로드를 같은 작업공간의 받아쓰기 대기열로 보낸다.
 export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
@@ -58,10 +59,13 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
     ended:'실시간 전사가 끝났어요. 녹음은 계속됩니다.',
   };
   preview.querySelector('button').onclick = () => { if (recorder?.state==='recording') recorder.stop(); };
+  let whisperEnabled = false;
   async function speechSetup() {
     const serial = ++configuration;
     setup.hidden = true;
-    const state = await koreanLocalSpeechStatus();
+    const local = await api.get('/api/live/local-preview').catch(()=>({enabled:false}));
+    const state = local.enabled ? 'available' : await koreanLocalSpeechStatus();
+    if (serial === configuration) whisperEnabled = Boolean(local.enabled);
     if (serial!==configuration || mode!=='record' || !modal.classList.contains('open')) return;
     setup.hidden = state === 'unavailable';
     installButton.hidden = state==='available' || state==='downloading';
@@ -192,7 +196,7 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
       modal.classList.remove('open');
       preview.hidden = false;
       previewState.textContent = '한국어 전사를 준비하는 중…';
-      stopPreview = startLocalSpeechPreview(stream.getAudioTracks()[0],{
+      const events = {
         onState: state => { previewState.textContent = stateLabels[state] || stateLabels.unavailable; },
         onText:(final,interim) => {
           finalText.textContent = final;
@@ -200,7 +204,10 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts }) {
           const scroll = finalText.parentElement;
           scroll.scrollTop = scroll.scrollHeight;
         },
-      });
+      };
+      stopPreview = whisperEnabled
+        ? startLocalWhisperPreview(stream, events, meta.access)
+        : startLocalSpeechPreview(stream.getAudioTracks()[0], events);
       notify('마이크 녹음을 시작했습니다.');
     } catch (err) {
       stream?.getTracks().forEach(track => track.stop());
