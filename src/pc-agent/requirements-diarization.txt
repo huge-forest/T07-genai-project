@@ -1,0 +1,2 @@
+# Optional: local post-call speaker clustering. Models are configured separately.
+sherpa-onnx==2.0.3

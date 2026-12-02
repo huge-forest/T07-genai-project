@@ -157,3 +157,12 @@ python -m unittest discover -s src/pc-agent/tests -v
 | `bench_stt.py` | 음성 인식 모델 비교 |
 | `tests/test_agent.py` | 위 시험 |
 | `requirements.txt` · `requirements-gpu.txt` | 설치 목록 |
+
+### 선택: 녹음 종료 후 오프라인 화자 분리
+
+기본 설치는 전과 같이 받아쓰기와 카드 정리만 합니다. 사용하려면 일꾼의 Python 환경에 `requirements-diarization.txt`의 선택 의존성을 별도로 설치하고, **일꾼을 시작하는 환경**에 아래 두 로컬 ONNX 파일의 절대 경로를 설정합니다.
+
+- `ACHA_DIARIZATION_SEGMENTATION`: [sherpa-onnx Pyannote segmentation 모델](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-segmentation-models)의 `sherpa-onnx-pyannote-segmentation-3-0/model.onnx`
+- `ACHA_DIARIZATION_EMBEDDING`: [sherpa-onnx 3D-Speaker 임베딩 모델](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models)의 `3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx`
+
+모델은 자동 다운로드하지 않고 패키지에 번들하지 않습니다. 외부 API에 녹음을 전송하지 않습니다. 녹음마다 **화자 1·2**처럼 별도로 붙이며 실제 사람을 식별하거나 통화 간에 목소리를 연결하지 않습니다. 겹침, 짧은 맞장구, 무음은 근거가 부족하면 번호를 붙이지 않습니다. 전사 전문에서 화자 역할을 확정하며 미확정인 같은 화자의 다른 구간에 함께 적용할 수 있습니다. 의존성이나 모델이 없거나 분석이 실패하면 전사는 정상적으로 계속됩니다. 이 설정은 실시간 스트림이 아닌 통화 완료 후 전사 일꾼에만 적용됩니다.

@@ -294,6 +294,12 @@ class WhisperTranscriber:
         if model is None:
             model = WhisperModel(model_name, device="cpu", compute_type="int8")
         self.model = model
+        self.diarizer = None
+        try:
+            from speaker_diarization import OfflineDiarizer
+            self.diarizer = OfflineDiarizer.configured()
+        except Exception as e:
+            log(f"로컬 화자 구분을 준비하지 못해 전사만 진행한다({type(e).__name__})", "일꾼")
         self.engine = f"faster-whisper {model_name} ({self.device}, {self.compute})"
         self.gpu = gpu_name() if self.device == "cuda" else "CPU"
 
@@ -305,6 +311,11 @@ class WhisperTranscriber:
         started = time.time()
         out, self.last_vad_fallback = transcribe_with_vad_guard(
             self.model, audio, initial_prompt, language, self.beam_size)
+        if getattr(self, "diarizer", None) is not None:
+            try:
+                self.diarizer.apply(audio, out["segments"])
+            except Exception as e:
+                log(f"화자 구분에 실패해 전사는 그대로 보낸다({type(e).__name__})", "일꾼")
         out["elapsedSec"] = round(time.time() - started, 1)
         return out
 
