@@ -320,6 +320,19 @@ export function buildCardFromAi(callRow, aiOut) {
     const value = key === 'customer' ? customer : key === 'plate' ? plate : values0[key];
     if (value == null || value === false || (key === 'customer' && byPhone)) continue;
     const ev = evidence[key];
+    if (key === 'due') {
+      const clock = /\d{1,2}\s*(?:시|점|분|:\d{2})/gu;
+      const times = Array.from(String(value).matchAll(clock), m => squash(m[0]));
+      if (times.some(time => !squash(ev?.quote || transcript).includes(time))) {
+        const broad = ev?.quote?.match(/(?:오늘|내일|모레)\s*(?:오전|오후|아침|저녁)\s*까지/u)?.[0];
+        values0.due = broad || null;
+        if (!broad) {
+          rejectedGrounding = true;
+          delete evidence.due;
+        }
+        continue;
+      }
+    }
     const direct = key !== 'urgent' && source.includes(squash(value));
     const alias = key !== 'urgent' && dict.glossary.some((g) =>
       squash(g.standard) === squash(value) && squash(g.term) && source.includes(squash(g.term)));

@@ -910,3 +910,14 @@ test('재고·단가 문의를 자동 주문·출고로 바꾸지 않음', async
     assert.equal(dash.todos.some(todo=>todo.kind==='ship'&&todo.callId==='customer-stock-question'),false);
   } finally { ai.setClientForTest(null); }
 });
+
+test('quoted broad delivery window cannot support a fabricated precise clock value', () => {
+  const text = '앞유리 하단 몰딩 두 개요. 아니요, 내일 오전까지만 됩니다.';
+  const draft=cards.buildCardFromAi({transcript:text,segments:[{start:0,end:5,text}]}, {
+    due:'내일 5점까지만 됩니다',
+    evidence:{due:'내일 오전까지만 됩니다.'},
+    items:[{part:'앞유리 하단 몰딩',qty:2,quote:'앞유리 하단 몰딩 두 개요.'}],
+  });
+  assert.equal(draft.due,'내일 오전까지');
+  assert.ok(!JSON.stringify(draft.ai_draft).includes('5점'));
+});
