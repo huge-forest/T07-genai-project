@@ -1,0 +1,36 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { speakerIdentity } from '../public/js/transcript-speakers.js';
+const temp = mkdtempSync(path.join(os.tmpdir(),'acha-voice-role-'));
+process.env.DATA_DIR=temp;
+process.env.DEMO_MODE='0';
+const { db, withWorkspace }=await import('../lib/db.mjs');
+const { updateTranscriptSpeaker }=await import('../routes/calls.mjs');
+const access=(role='reception')=>({workspace:{id:'ws_aaaaaaaaaaaaaaaaaaa'},user:{id:'fake-user',name:'테스트'},role,demo:false});
+test.after(()=>rmSync(temp,{recursive:true,force:true}));
+test('explicit labels and user overrides win, unsupported attribution remains uncertain',()=>{
+  assert.deepEqual(speakerIdentity({speaker:'대리점',text:'배송 좀 부탁드립니다'}),{role:'staff',label:'우리 쪽',basis:'source'});
+  assert.equal(speakerIdentity({speaker:'정비소'}).role,'customer');
+  assert.equal(speakerIdentity({speaker:'대리점',speakerRole:'unknown'}).label,'화자 미확인');
+  assert.equal(speakerIdentity({text:'네. 재고 확인하고 연락드릴게요.'}).basis,'estimate');
+  assert.equal(speakerIdentity({text:'정비소인데요. 재고 좀 확인해 주세요.'}).role,'customer');
+  assert.equal(speakerIdentity({text:'재고 확인해 주세요. 재고 확인해 드릴게요.'}).role,'unknown');
+  assert.equal(speakerIdentity({speaker:'SPEAKER_00',text:'네, 2개요.'}).basis,'unmapped');
+  assert.equal(speakerIdentity({text:'네, 2개요.'}).role,'unknown');
+});
+test('speaker edits persist without touching text, timestamps, other turns, or prior human edits',()=>withWorkspace(access(),()=>{
+  const now=new Date().toISOString(), id='fake_speakers';
+  const segments=[{start:1,end:2,text:'첫 문장',speaker:'A'},{start:3,end:4,text:'둘째',speaker:'B'},{start:5,end:6,text:'셋째',speaker:'A'},{start:7,end:8,text:'넷째',speaker:'A',speakerRole:'unknown'}];
+  db().prepare("INSERT INTO calls(id,created_at,recorded_at,source,status,transcript,segments,is_fake) VALUES(?,?,?,'upload','ready',?,?,1)").run(id,now,now,'첫 문장 둘째 셋째 넷째',JSON.stringify(segments));
+  const params={index:0,expectedText:'첫 문장',speakerRole:'staff',allForSpeaker:true};
+  assert.equal(updateTranscriptSpeaker(id,params).updated,2);
+  const row=db().prepare('SELECT transcript,segments FROM calls WHERE id=?').get(id);
+  assert.equal(row.transcript,'첫 문장 둘째 셋째 넷째');
+  assert.deepEqual(JSON.parse(row.segments),[ {...segments[0],speakerRole:'staff'},segments[1],{...segments[2],speakerRole:'staff'},segments[3] ]);
+  assert.throws(()=>updateTranscriptSpeaker(id,params),e=>e.code==='segment_changed');
+  assert.throws(()=>updateTranscriptSpeaker(id,{...params,speakerRole:'bogus'}),e=>e.code==='bad_speaker');
+  assert.throws(()=>withWorkspace(access('viewer'),()=>updateTranscriptSpeaker(id,params)),e=>e.code==='permission_denied');
+}));

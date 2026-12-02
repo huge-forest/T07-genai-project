@@ -1,3 +1,4 @@
+import { speakerIdentity } from './transcript-speakers.js';
 import { highlight, html, render } from './ui.js';
 import { liveOrderMarks } from './montage-live-language.js';
 import { koreanLocalSpeechStatus, installKoreanLocalSpeech, startLocalSpeechPreview } from './local-speech-preview.js';
@@ -52,7 +53,7 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts, naviga
     <button type="button" class="wds-btn wds-btn-outlined wds-btn-sm">녹음 종료</button>
   </header><div class="recording-transcript-text" tabindex="0" aria-label="받아쓴 내용">
     <p data-live-empty>말하면 여기에 받아쓰기 시작해요.</p>
-    <span data-live-final></span><span data-live-interim></span>
+    <div data-live-final></div><span data-live-interim></span>
   </div>
   <div class="recording-language">
     <div class="recording-legend" aria-label="주문 요소 표시"><mark class="hl hl-part">품목</mark><mark class="hl hl-qty">수량</mark><mark class="hl hl-urgent">납기</mark></div>
@@ -65,6 +66,7 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts, naviga
   const previewState = preview.querySelector('[data-live-state]');
   const clock = preview.querySelector('[data-live-clock]');
   const placeholder = preview.querySelector('[data-live-empty]');
+  let displayedFinal = '';
   const finalText = preview.querySelector('[data-live-final]');
   const interimText = preview.querySelector('[data-live-interim]');
   const stateLabels = {
@@ -106,7 +108,7 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts, naviga
     if (clear) {
       activeSession = false;
       preview.hidden = true;
-      finalText.textContent = interimText.textContent = '';
+      displayedFinal = finalText.textContent = interimText.textContent = '';
     }
   }
   function update() {
@@ -226,7 +228,7 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts, naviga
       placeholder.hidden = false;
       stopButton.disabled = false;
       captureTitle.textContent = '녹음 중';
-      finalText.textContent = interimText.textContent = '';
+      displayedFinal = finalText.textContent = interimText.textContent = '';
       correction.hidden = true;
       correction.replaceChildren();
       if (location.hash === '#/calls?recording=1') {
@@ -246,7 +248,14 @@ export function setupIntake({ api, meta, openCall, notify, refreshCounts, naviga
         onText:(final,interim,detail) => {
           const scroll = finalText.parentElement;
           const atEnd = scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop < 32;
-          if(finalText.textContent!==final)render(finalText,highlight(final,liveOrderMarks(final)));
+          if(displayedFinal!==final) {
+            displayedFinal=final;
+            if (whisperEnabled) render(finalText, html`${final.split('\n').filter(Boolean).map(text => {
+              const speaker=speakerIdentity({text});
+              return html`<div class="live-transcript-turn transcript-role-${speaker.role}"><span class="transcript-speaker">${speaker.label}${speaker.basis === 'estimate' ? ' · 추정' : ''}</span><div>${highlight(text,liveOrderMarks(text))}</div></div>`;
+            })}`);
+            else render(finalText,highlight(final,liveOrderMarks(final)));
+          }
           if(interimText.textContent!==interim)render(interimText,highlight(interim,liveOrderMarks(interim)));
           const exact=detail?.corrections?.at(-1);
           const fix=exact || detail?.revision;

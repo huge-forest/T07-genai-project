@@ -1,3 +1,4 @@
+import { speakerIdentity, SPEAKER_LABELS } from './transcript-speakers.js';
 import { orderReviewCopy } from './card-review-copy.js';
 import { html, render, esc, fmtSec, fmtWhen, highlight } from './ui.js';
 import { orderList } from './montage-orders-template.js';
@@ -225,9 +226,10 @@ function transcriptPanel(call, canEdit) {
     return html`<div class="workspace-empty">${call.transcript ? marked(call.transcript) : '아직 받아쓴 내용이 없습니다.'}</div>`;
   return html`<div class="transcript-panel">
     <p class="transcript-help">시간을 누르면 원음을 들을 수 있어요. 낱말 하나를 고치면 공유 지식에 제안할 수 있고, 승인된 용어는 다음 통화의 AI 정리에 쓰입니다.</p>
-    ${call.segments.map(
-      (s, i) =>
-        html`<div class="transcript-item" data-line="${i}">
+    <p class="transcript-help">‘추정’은 말의 내용으로 구분한 표시예요. 애매한 문장은 화자 미확인으로 남고, 화자 버튼에서 바로 고칠 수 있어요.</p>
+    ${call.segments.map((s, i) => {
+      const speaker = speakerIdentity(s);
+      return html`<div class="transcript-item transcript-role-${speaker.role}" data-line="${i}">
           <button
             class="ts-chip"
             data-seek="${s.start}"
@@ -236,12 +238,14 @@ function transcriptPanel(call, canEdit) {
             ${fmtSec(s.start)}
           </button>
           <div class="line-copy">
-            <small>${s.speaker || '전사'}</small>
+            ${canEdit && !['queued','transcribing','extracting'].includes(call.status)
+              ? html`<button type="button" class="transcript-speaker" data-edit-speaker="${i}" aria-label="${i+1}번째 문장 화자 변경: ${speaker.label}">${speaker.label}${speaker.basis === 'estimate' ? ' · 추정' : ''}</button>`
+              : html`<span class="transcript-speaker">${speaker.label}${speaker.basis === 'estimate' ? ' · 추정' : ''}</span>`}
             <p>${marked(s.text)}</p>
           </div>
           ${canEdit ? html`<button class="wds-chip" data-edit-line="${i}">수정</button>` : ''}
-        </div>`,
-    )}
+        </div>`;
+    })}
   </div>`;
 }
 export function createOrders({ api, meta, openCall, notify, operations, refreshCounts }) {
@@ -279,7 +283,7 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
     const line = call.segments[idx];
     root.querySelector('[data-caption]').textContent =
       line?.text || (call.hasAudio ? '재생해 통화 내용을 확인하세요.' : '저장된 녹음이 없습니다.');
-    root.querySelector('[data-speaker]').textContent = line?.speaker || '전사';
+    root.querySelector('[data-speaker]').textContent = line ? speakerIdentity(line).label + (speakerIdentity(line).basis === 'estimate' ? ' · 추정' : '') : '전사';
     root
       .querySelectorAll('[data-line]')
       .forEach((row) => row.classList.toggle('is-current', Number(row.dataset.line) === idx));
@@ -409,14 +413,21 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
       sync();
       if (tab === 'tasks') await operations.tasks(call.id, root.querySelector('[data-tasks]'));
     }
-    async function save(fn, message) {
+    async function save(fn, message, focusSpeaker) {
       if (pending) return;
       pending = true;
       try {
         const result = await fn();
         if (root.isConnected) {
           notify(typeof message === 'function' ? message(result) : message);
+          const previousScroll = focusSpeaker === undefined ? null : root.querySelector('[data-line="'+focusSpeaker+'"]')?.getBoundingClientRect().top;
           await detail(next, root);
+          if (focusSpeaker !== undefined) {
+            const focus = root.querySelector('[data-edit-speaker="'+focusSpeaker+'"]');
+            // Restore the edited dialogue even if rendering reset the scroll.
+            if (previousScroll != null) focus?.scrollIntoView({block:'nearest'});
+            focus?.focus({preventScroll:true});
+          }
           void refreshCounts();
         }
       } catch (e) {
@@ -490,6 +501,24 @@ export function createOrders({ api, meta, openCall, notify, operations, refreshC
         void paint();
         return;
       }
+      if (action === 'cancelSpeaker') {
+        const i = Number(el.closest('[data-speaker-form]').dataset.speakerForm);
+        void paint().then(()=>root.querySelector('[data-edit-speaker="'+i+'"]')?.focus());
+        return;
+      }
+      if (d.editSpeaker != null) {
+        const i = Number(d.editSpeaker), line = call.segments[i];
+        const speaker = speakerIdentity(line);
+        const row = el.closest('[data-line]');
+        render(row.querySelector('.line-copy'), html`<form data-speaker-form="${i}" class="transcript-speaker-form">
+          <label>화자 <select name="speakerRole">${Object.entries(SPEAKER_LABELS).map(([key,label])=>html`<option value="${key}" ${key===speaker.role?'selected':''}>${label}</option>`)}</select></label>
+          ${line.speaker && call.segments.filter(s=>s.speaker===line.speaker).length>1 ? html`<label><input type="checkbox" name="allForSpeaker"> 미확정인 같은 화자 구간에도 적용</label>` : ''}
+          <div><button class="wds-btn wds-btn-primary wds-btn-sm">저장</button> <button type="button" class="wds-chip" data-action="cancelSpeaker">닫기</button></div>
+          <p>${highlight(line.text, orderTranscriptMarks(line.text, call.card))}</p>
+        </form>`);
+        row.querySelector('select').focus();
+        return;
+      }
       if (d.editLine != null) {
         const i = Number(d.editLine),
           row = el.closest('[data-line]');
@@ -525,9 +554,17 @@ ${call.segments[i].text}</textarea></label
         );
     };
     root.onsubmit = (e) => {
-      if (!e.target.matches('[data-edit],[data-line-form]')) return;
+      if (!e.target.matches('[data-edit],[data-line-form],[data-speaker-form]')) return;
       e.preventDefault();
       const data = new FormData(e.target);
+      if (e.target.matches('[data-speaker-form]')) {
+        const i = Number(e.target.dataset.speakerForm), line = call.segments[i];
+        void save(()=>api.patch(pathFor(call.id)+'/transcript/speaker',{
+          index:i, expectedText:line.text, expectedRole:line.speakerRole ?? null,
+          speakerRole:data.get('speakerRole'), allForSpeaker:data.has('allForSpeaker'),
+        }), result=>`화자 표시 ${result.updated}개를 저장했습니다.`, i);
+        return;
+      }
       if (e.target.matches('[data-edit]')) {
         const patch = Object.fromEntries(data);
         const originals = new Map(call.card.items.map((item) => [item.id, item]));

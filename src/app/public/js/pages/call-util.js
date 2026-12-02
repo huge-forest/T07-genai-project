@@ -1,3 +1,4 @@
+import { speakerIdentity } from '../transcript-speakers.js';
 // 통화 상세(call.js · call-card.js)가 함께 쓰는 계산 도우미. DOM 을 건드리지 않는다(Node 에서도 불러 시험할 수 있게).
 import { fmtSec, fmtWhen, SOURCE_LABEL } from '../ui.js';
 
@@ -176,7 +177,8 @@ export function transcriptText(call) {
   const body = segs.length
     ? segs.map((s) => {
       const t = num(s?.start);
-      const who = s?.speaker ? `${s.speaker}: ` : '';
+      const sp = speakerIdentity(s);
+      const who = sp.basis === 'unknown' ? '' : `${sp.label}${sp.basis === 'estimate' ? ' (추정)' : ''}: `;
       return `${t !== null ? `[${fmtSec(t)}] ` : ''}${who}${String(s?.text ?? '').trim()}`;
     })
     : [String(call.transcript || '').trim()];

@@ -11,6 +11,7 @@ import { registerDueSort } from '../lib/due-sort.mjs';
 import { purgeCallReferences } from '../lib/call-retention.mjs';
 import { recordAudit, requestAccess, requireRole } from '../lib/auth.mjs';
 import { duplicateKnowledge, proposeKnowledge } from '../lib/knowledge.mjs';
+import { validSpeakerRole } from '../public/js/transcript-speakers.js';
 import { changedTerm } from '../public/js/transcript-correction.js';
 
 // ── 함께 쓰는 도구(insights.mjs 도 쓴다) ─────────────────────────────
@@ -475,7 +476,44 @@ export function correctTranscript(id, { index, text, expectedText, proposeTerm =
   });
 }
 
+export function updateTranscriptSpeaker(id, { index, expectedText, expectedRole = null, speakerRole, allForSpeaker = false } = {}) {
+  requireRole('admin', 'reception');
+  if (!Number.isSafeInteger(index) || index < 0 || typeof expectedText !== 'string' || !expectedText
+      || !validSpeakerRole(speakerRole) || (expectedRole !== null && !validSpeakerRole(expectedRole)) || typeof allForSpeaker !== 'boolean') {
+    throw new HttpError(400, 'bad_speaker', '수정할 문장과 화자 역할을 확인해 주세요.');
+  }
+  return tx((d) => {
+    const row = getCallRow(id);
+    if (!row) throw new HttpError(404, 'not_found', '통화를 찾지 못했습니다.');
+    if (['queued', 'transcribing', 'extracting'].includes(row.status)) {
+      throw new HttpError(409, 'call_processing', '통화 처리가 끝난 뒤 수정해 주세요.');
+    }
+    const segments = parseJson(row.segments, []);
+    const target = Array.isArray(segments) ? segments[index] : null;
+    if (target?.text !== expectedText || (target?.speakerRole ?? null) !== expectedRole) {
+      throw new HttpError(409, 'segment_changed', '문장 또는 화자가 바뀌었습니다. 새로고침한 뒤 확인해 주세요.');
+    }
+    if (allForSpeaker && !(typeof target.speaker === 'string' && target.speaker.trim())) {
+      throw new HttpError(400, 'no_speaker_group', '같은 화자로 묶인 구간이 없습니다.');
+    }
+    const indices = [index];
+    if (allForSpeaker) segments.forEach((s, i) => {
+      // Respect any per-line human corrections already present.
+      if (i !== index && s?.speaker === target.speaker && !Object.hasOwn(s, 'speakerRole')) indices.push(i);
+    });
+    const before = indices.map(i => ({ index:i, speakerRole:segments[i].speakerRole ?? null }));
+    for (const i of indices) segments[i].speakerRole = speakerRole;
+    d.prepare('UPDATE calls SET segments = ? WHERE id = ?').run(JSON.stringify(segments), id);
+    recordAudit({ entity:'call', entityId:id, action:'assign_transcript_speaker', before, after:{ indices, speakerRole } });
+    return { index, segment:segments[index], updated:indices.length };
+  });
+}
+
 export function register(router) {
+  router.patch('/api/calls/:id/transcript/speaker', async ({ params, req, ip }) => {
+    limit('write', ip);
+    return updateTranscriptSpeaker(params.id, await readJson(req));
+  });
   router.patch('/api/calls/:id/transcript', async ({ params, req, ip }) => {
     limit('write', ip);
     return correctTranscript(params.id, await readJson(req));

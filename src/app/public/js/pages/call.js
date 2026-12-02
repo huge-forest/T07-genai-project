@@ -1,3 +1,4 @@
+import { speakerIdentity } from '../transcript-speakers.js';
 // 통화 상세(F02 · F04 · F05 · F06 · F07 다시 정리 · F11): 최근 통화 · 대화 기록 · 주문 카드.
 // 카드 칸을 누르면 그 말을 한 문장을 칠하고 그 시각부터 재생한다. 처리 중인 통화는 5초마다 다시 읽는다.
 import { activateQuote } from './call-quote.js';
@@ -349,12 +350,13 @@ export default {
     function segRow(s, i, marks, flags) {
       const st = num(s?.start);
       const what = call.hasAudio ? '부터 듣기' : ' 대목 표시';
+      const speaker = speakerIdentity(s);
       return html`<li class="cd-seg ${flags ? 'is-unsure' : ''}" data-i="${i}" id="cd-seg-${i}" tabindex="-1">
         <div class="cd-seg-timeline">
           ${st !== null ? html`<button type="button" class="cd-time" data-seek="${i}" aria-label="${fmtSec(st)}${what}">${fmtSec(st)}</button>` : ''}
         </div>
         <div class="cd-seg-body">
-          ${s?.speaker ? html`<span class="cd-spk">${s.speaker}</span>` : ''}
+          <span class="cd-spk cd-speaker-${speaker.role}">${speaker.label}${speaker.basis === 'estimate' ? ' · 추정' : ''}</span>
           <span class="cd-text">${highlight(s?.text ?? '', marks)}</span>
           ${flags ? html`<span class="cd-seg-flag"><button type="button" class="listen-flag" data-seek="${i}">${call.hasAudio ? '들어 보기' : '근거 표시'}</button> ${flags.join(' · ')}</span>` : ''}
         </div>

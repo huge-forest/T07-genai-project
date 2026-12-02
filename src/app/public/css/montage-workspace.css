@@ -1328,3 +1328,12 @@ button:disabled {opacity:.5;cursor:default}
 .speech-pack-setup { display:flex; gap:10px; align-items:center; }
 
 .msg-ai > .wds-btn-text { max-width:100%; justify-content:flex-start; white-space:normal; overflow-wrap:anywhere; text-align:left; height:auto; }
+
+.transcript-speaker { display:inline-block; width:max-content; max-width:100%; border:1px solid transparent; border-radius:var(--radius-sm, 6px); padding:2px 7px; font:inherit; font-size:var(--font-size-caption-1, 12px); font-weight:600; text-align:left; color:var(--label-alternative); background:var(--bg-alternative); }
+button.transcript-speaker { cursor:pointer; }
+button.transcript-speaker:hover, button.transcript-speaker:focus-visible { border-color:currentColor; }
+.transcript-role-staff .transcript-speaker { background:var(--primary-tint); color:var(--primary-strong, var(--primary)); }
+.transcript-role-customer .transcript-speaker { background:var(--bg-alternative); color:var(--label-normal); }
+.transcript-speaker-form { display:grid; gap:6px; min-width:0; }
+.transcript-speaker-form select { max-width:100%; font:inherit; }
+.live-transcript-turn + .live-transcript-turn { margin-top:10px; }
