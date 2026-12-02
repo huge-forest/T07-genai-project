@@ -395,8 +395,8 @@ export async function initOperations({api,meta,openCall,notify,navigate,refreshC
                     ${GLOSSARY.map(
                       (g) => `
                       <tr data-knowledge-id="${g.id}" tabindex="-1">
-                        <td class="typo-label-1">${g.spoken}</td>
-                        <td>${g.canonical}</td>
+                        <td class="typo-label-1">${g.restricted ? '<span class="wds-badge wds-badge-cautionary">개인정보 잠금</span>' : g.spoken}</td>
+                        <td>${g.restricted ? '••••' : g.canonical}</td>
                         <td>
                           <span class="wds-badge ${g.private ? 'wds-badge-cautionary' : g.sourceType === '오타 교정 학습' ? 'wds-badge-primary' : g.sourceType === '통화 자동 축적' ? 'wds-badge-positive' : 'wds-badge-neutral'}">${g.sourceType}</span>
                         </td>
@@ -559,8 +559,9 @@ export async function initOperations({api,meta,openCall,notify,navigate,refreshC
       } else if(route==='knowledge'){
         const [knowledge,market]=await Promise.all([api.get('/api/knowledge'),api.get('/api/knowledge-packs')]);if(ticket!==version)return;
         const shareable=new Set(market.shareableIds);
+        const restricted=new Set(market.restrictedIds || []);
         canReview=knowledge.canReview;canPublish=market.canPublish;
-        GLOSSARY=knowledge.items.filter(g=>g.status!=='archived').map(g=>safe({id:g.id,spoken:g.term,canonical:g.standard,pending:g.pendingCount,sourceType:g.status==='pending'?'승인 대기':g.source||g.kind,learnedAt:g.updatedAt?.slice(0,10),private:!shareable.has(g.id)}));
+        GLOSSARY=knowledge.items.filter(g=>g.status!=='archived').map(g=>safe({id:g.id,spoken:g.term,canonical:g.standard,pending:g.pendingCount,sourceType:g.status==='pending'?'승인 대기':g.source||g.kind,learnedAt:g.updatedAt?.slice(0,10),private:!shareable.has(g.id),restricted:restricted.has(g.id)}));
         MARKET_PACKS=market.packs.map(p=>({...safe(p),samples:p.samples.map(escape)}));
         const focusId=context?.get?.('id') || context?.id;
         if(focusId)state.knowledgeTab='auto';
@@ -639,7 +640,7 @@ export async function initOperations({api,meta,openCall,notify,navigate,refreshC
       modal.dataset.workspace=String(meta.access.workspace.id);
     }
     function draw(){
-      list.innerHTML=GLOSSARY.map(g=>'<label class="publish-term-row"><input type="checkbox" value="'+g.id+'" '+(g.private?'disabled':selected.has(g.id)?'checked':'')+'><span>'+g.spoken+' → '+g.canonical+'</span>'+(g.private?'공개 제한':'')+'</label>').join('');
+      list.innerHTML=GLOSSARY.map(g=>'<label class="publish-term-row'+(g.private?' locked':'')+'"><input type="checkbox" value="'+g.id+'" '+(g.private?'disabled':selected.has(g.id)?'checked':'')+'><span>'+(g.restricted?'•••• → ••••':g.spoken+' → '+g.canonical)+'</span>'+(g.restricted?'<span class="wds-badge wds-badge-cautionary">개인정보 잠금</span>':g.private?'공유 불가':'')+'</label>').join('');
       modal.querySelector('#publishSelectedCount').textContent=selected.size+' / '+eligible.length+'개';submit.disabled=!selected.size;
     }
     list.onchange=e=>{if(e.target.checked)selected.add(e.target.value);else selected.delete(e.target.value);draw();};

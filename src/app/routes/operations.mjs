@@ -23,9 +23,14 @@ function field(value, max) {
 }
 // Only reviewed public terminology can leave a workspace. Never include notes, contact fields or source passages.
 const sensitive = s => /[@*]|\d[\s.()-]*\d[\s.()-]*\d[\s.()-]*\d|\d{2,3}\s*[가-힣]\s*\d|https?:|주민번호|연락처|전화번호/i.test(s);
+function restrictedTerm(row) {
+  return Boolean(row && (row.kind === '거래처' || row.phone || row.contact_name ||
+    sensitive(row.term+' '+(row.standard ?? '')) ||
+    /(?:\d[\d,.]*|[일이삼사오육칠팔구십백천만억]+)\s*(?:억\s*원|만\s*원|원)(?![가-힣])/u.test(row.term+' '+(row.standard ?? ''))));
+}
 function shareable(row) {
   return row && row.status === 'approved' && ['현장말','오인식','차종'].includes(row.kind) &&
-    !row.phone && !row.contact_name && row.term && row.standard && !sensitive(row.term+' '+row.standard);
+    row.term && row.standard && !restrictedTerm(row);
 }
 function catalogDb() {
   return requestAccess().demo ? db() : globalDb();
@@ -94,7 +99,8 @@ export function register(router) {
   });
   router.get('/api/knowledge-packs',()=>{
     const installed=new Set(db().prepare('SELECT id FROM installed_packs').all().map(p=>p.id));
-    return {packs:catalog().map(({id,category,title,entries,description})=>({id,category,title,desc:description,count:entries.length,samples:entries.slice(0,3).map(e=>e.join(' → ')),installed:installed.has(id)})),shareableIds:db().prepare('SELECT * FROM glossary').all().filter(shareable).map(row=>row.id),canPublish:requestAccess().role==='admin'};
+    const rows=db().prepare('SELECT * FROM glossary').all();
+    return {packs:catalog().map(({id,category,title,entries,description})=>({id,category,title,desc:description,count:entries.length,samples:entries.slice(0,3).map(e=>e.join(' → ')),installed:installed.has(id)})),shareableIds:rows.filter(shareable).map(row=>row.id),restrictedIds:rows.filter(restrictedTerm).map(row=>row.id),canPublish:requestAccess().role==='admin'};
   });
   router.post('/api/knowledge-packs',async({req,ip})=>{
     requireRole('admin'); limit('write',ip);
