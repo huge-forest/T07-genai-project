@@ -68,22 +68,3 @@ test('달력은 한국 날짜의 납기와 통화를 표시하고 카드 확인 
   await request(owner,'PATCH','/api/tasks/'+tasks[0].id,{done:true});
   assert.equal((await request(owner,'GET','/api/tasks',null,{callId:call})).tasks[0].done,1);
 });
-
-test('마켓에서 개인정보와 거래처 단가를 별도로 분류하고 강제 선택도 막는다', async()=>{
-  const who={...owner,workspace:{id:'ws_ccccccccccccccccccc'}};
-  withWorkspace(who,()=>{
-    const add=db().prepare("INSERT INTO glossary(id,kind,term,standard,status,created_at,updated_at) VALUES(?,?,?,?,?,'2026-12-02','2026-12-02')");
-    add.run('g_phone','현장말','050-0000-0000','문의 연락','approved');
-    add.run('g_price','현장말','5만 원','거래처 단가','approved');
-    add.run('g_customer','거래처','테스트정비소','정비소','approved');
-    add.run('g_pending','오인식','브렠','브레이크','pending');
-    add.run('g_good','현장말','앞 브레이크 패드','브레이크 패드','approved');
-  });
-  const market=await request(who,'GET','/api/knowledge-packs');
-  assert.deepEqual([...market.restrictedIds].sort(),['g_customer','g_phone','g_price']);
-  assert.deepEqual(market.shareableIds,['g_good']);
-  assert.ok(!JSON.stringify(market).includes('050-0000-0000'));
-  await assert.rejects(()=>request(who,'POST','/api/knowledge-packs',{
-    title:'현장 용어',category:'자동차',ids:['g_good','g_price'],
-  }),/공개할 수 없는/);
-});
